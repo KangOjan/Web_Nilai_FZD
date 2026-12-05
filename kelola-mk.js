@@ -8,7 +8,7 @@ const SQL_JENIS = "alter table public.asesmen add column if not exists bobot_jen
 const nm = (k) => `${k.nama_mk}${k.kode_mk ? " (" + k.kode_mk + ")" : ""}${k.semester ? " – " + k.semester : ""}`;
 const pecahSemester = (s = "") => { const m = s.match(/^(\S+)\s+(Gasal|Genap)$/i); return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1).toLowerCase()] : [s, ""]; };
 const persen = (n) => fmt(n) + "%";
-const hampir = (a, b) => Math.abs(a - b) < 0.005;
+const hampir = (a, b) => Math.abs(a - b) < 0.05; // toleransi pembulatan, mis. 16.67 + 50 + 33.3
 const info = (judul, pesan) => popup(judul, pesan);
 
 async function muatMK() {
@@ -186,7 +186,7 @@ $("jenis-form").addEventListener("submit", async (e) => {
   if (!nama) return info("Isian belum lengkap", "Isi Nama Jenis dulu.");
   if (!(pct > 0 && pct <= 100)) return info("Bobot tidak sesuai", "Bobot jenis harus lebih dari 0 dan paling besar 100%.");
   const sisa = 100 - totalJenis(kat.id);
-  if (pct > sisa + 0.005) return info("Bobot kelebihan", `Bobot jenis di komponen ${kat.nama} sudah ${persen(100 - sisa)}. Sisa yang bisa ditambah: ${persen(sisa)}.`);
+  if (pct > sisa + 0.05) return info("Bobot kelebihan", `Bobot jenis di komponen ${kat.nama} sudah ${persen(100 - sisa)}. Sisa yang bisa ditambah: ${persen(sisa)}.`);
 
   // komponen yang tadinya tanpa jenis: hapus asesmen bawaannya dulu
   const bawaan = bawaanDari(kat.id);
