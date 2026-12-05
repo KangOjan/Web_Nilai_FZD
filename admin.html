@@ -28,59 +28,68 @@
 </div>
 
 <div id="Halaman_Kelola_Mata_Kuliah" class="halaman hidden">
-  <fieldset class="card kmk">
-    <legend>Mata Kuliah</legend>
-    <div class="row">
-      <div><label for="mk-pilih">Pilih Mata Kuliah</label><select id="mk-pilih"></select></div>
-      <button id="mk-hapus" class="danger">Hapus</button>
+  <div class="judul-hal">
+    <div><h2>Kelola Mata Kuliah</h2><p class="muted kecil">Buat mata kuliah baru, atur komponen penilaian dan jenisnya.</p></div>
+  </div>
+
+  <div class="card kmk-pilih">
+    <label for="mk-pilih">Mata kuliah yang sudah ada</label>
+    <div class="kmk-pilih-baris">
+      <select id="mk-pilih"></select>
       <button id="mk-ubah">Ubah</button>
+      <button id="mk-hapus" class="danger">Hapus</button>
     </div>
+  </div>
 
-    <div class="kmk-grid">
-      <form id="mk-form" class="kmk-box" autocomplete="off">
-        <h3>Data Mata Kuliah <span class="chip" id="mk-mode">Baru</span></h3>
-        <div class="kmk-2">
-          <div><label>Kode MK</label><input name="kode_mk" required placeholder="mis. CDK2AAB4"></div>
-          <div><label>Nama MK</label><input name="nama_mk" required placeholder="mis. Struktur Data"></div>
-          <div><label>Tahun Ajaran</label><input name="tahun" required placeholder="2026/2027" pattern="\d{4}/\d{4}" title="Format: 2026/2027"></div>
-          <div><label>Semester</label><select name="periode" required><option value="">Gasal/Genap</option><option>Gasal</option><option>Genap</option></select></div>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <button type="button" id="mk-kosongkan">Kosongkan</button>
-          <button class="primary">Simpan Data</button>
-        </div>
-      </form>
+  <div class="kmk-grid">
+    <form id="mk-form" class="card kmk-box" autocomplete="off">
+      <div class="kmk-kepala"><span class="langkah">1</span><h3>Data Mata Kuliah</h3><span class="chip" id="mk-mode">Baru</span></div>
+      <div class="kmk-2">
+        <div><label>Kode MK</label><input name="kode_mk" required placeholder="mis. CDK2AAB4"></div>
+        <div><label>Tahun Ajaran</label><input name="tahun" required placeholder="2026/2027" pattern="\d{4}/\d{4}" title="Format: 2026/2027"></div>
+      </div>
+      <label>Nama MK</label><input name="nama_mk" required placeholder="mis. Struktur Data">
+      <label>Semester</label><select name="periode" required><option value="">Gasal/Genap</option><option>Gasal</option><option>Genap</option></select>
+      <div class="aksi">
+        <button type="button" id="mk-kosongkan">Kosongkan</button>
+        <button class="primary">Simpan Data</button>
+      </div>
+    </form>
 
-      <form id="komp-form" class="kmk-box" autocomplete="off">
-        <h3>Komponen Penilaian</h3>
-        <p class="muted kecil" id="komp-info">Simpan Data Mata Kuliah dulu.</p>
-        <label>Nama Komponen</label><input name="nama" required placeholder="mis. Quiz">
-        <label>Bobot terhadap nilai akhir (%)</label><input name="bobot" type="number" min="0.01" max="100" step="0.01" required value="0">
-        <div class="row" style="margin-top:12px">
-          <button class="primary">Tambah</button>
-          <button type="button" id="komp-selesai">Selesai</button>
-        </div>
-      </form>
+    <form id="komp-form" class="card kmk-box" autocomplete="off">
+      <div class="kmk-kepala"><span class="langkah">2</span><h3>Komponen Penilaian</h3></div>
+      <p class="muted kecil info" id="komp-info">Simpan Data Mata Kuliah dulu.</p>
+      <label>Nama Komponen</label><input name="nama" required placeholder="mis. Quiz">
+      <label>Bobot terhadap nilai akhir</label>
+      <div class="satuan"><input name="bobot" type="number" min="0.01" max="100" step="0.01" required placeholder="0"><span>%</span></div>
+      <div class="aksi">
+        <button type="button" id="komp-selesai">Selesai</button>
+        <button class="primary">Tambah</button>
+      </div>
+    </form>
 
-      <form id="jenis-form" class="kmk-box" autocomplete="off">
-        <h3>Jenis Komponen</h3>
-        <p class="muted kecil" id="jenis-info">Selesaikan Komponen Penilaian dulu.</p>
-        <label>Komponen Penilaian</label><select name="kategori_id" id="jenis-komp" required></select>
-        <div class="kmk-2">
-          <div><label>Nama Jenis</label><input name="nama" required placeholder="mis. Quiz 1"></div>
-          <div><label>Bobot (% dari komponen)</label><input name="bobot" type="number" min="0.01" max="100" step="0.01" required></div>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <button class="primary">Tambah</button>
-          <button type="button" id="jenis-selesai">Selesai</button>
-        </div>
-      </form>
-    </div>
+    <form id="jenis-form" class="card kmk-box" autocomplete="off">
+      <div class="kmk-kepala"><span class="langkah">3</span><h3>Jenis Komponen</h3></div>
+      <p class="muted kecil info" id="jenis-info">Selesaikan Komponen Penilaian dulu.</p>
+      <label>Komponen Penilaian</label><select name="kategori_id" id="jenis-komp" required></select>
+      <div class="kmk-2">
+        <div><label>Nama Jenis</label><input name="nama" required placeholder="mis. Quiz 1"></div>
+        <div><label>Bobot dari komponen</label><div class="satuan"><input name="bobot" type="number" min="0.01" max="100" step="0.01" required placeholder="0"><span>%</span></div></div>
+      </div>
+      <div class="aksi">
+        <button type="button" id="jenis-selesai">Selesai</button>
+        <button class="primary">Tambah</button>
+      </div>
+    </form>
+  </div>
 
-    <div class="scroll" style="margin-top:16px"><table id="mk-tabel" class="kmk-tabel"></table></div>
-    <p class="muted kecil">Bobot Jenis = persen dari bobot komponennya (jumlahnya 100%). Angka dalam kurung = sumbangannya ke nilai akhir.</p>
-  </fieldset>
+  <div class="card">
+    <h2>Daftar Mata Kuliah</h2>
+    <div class="scroll tabel-bingkai"><table id="mk-tabel" class="kmk-tabel"></table></div>
+    <p class="muted kecil" style="margin:10px 0 0">Bobot Jenis = persen dari bobot komponennya (jumlahnya 100%). Angka dalam kurung = sumbangannya ke nilai akhir.</p>
+  </div>
 </div>
+
 <div id="Halaman_Kelola_Mahasiswa" class="halaman hidden">
   <div class="card"><h2>Kelola Mahasiswa</h2><p class="muted">Halaman ini masih disiapkan. Untuk sekarang, kelola mahasiswa lewat menu <b>Kelola Semua</b> → tab Peserta.</p></div>
 </div>

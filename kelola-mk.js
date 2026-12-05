@@ -47,7 +47,7 @@ function renderMK() {
 
   // status bagian form
   const aktif = MK.list.find((k) => k.id === MK.aktif);
-  $("mk-mode").textContent = aktif ? "Mengubah: " + aktif.nama_mk : "Baru";
+  $("mk-mode").textContent = aktif ? "Mode ubah" : "Baru"; $("mk-mode").title = aktif ? "Sedang mengubah " + aktif.nama_mk : "";
   $("komp-form").classList.toggle("mati", !aktif);
   $("jenis-form").classList.toggle("mati", !aktif || !MK.kompSelesai);
   $("komp-info").textContent = !aktif ? "Simpan Data Mata Kuliah dulu."
@@ -71,19 +71,20 @@ function renderMK() {
     el("th", {}, "Komponen Penilaian"), el("th", { class: "num" }, "Bobot Penilaian"),
     el("th", {}, "Jenis Komponen"), el("th", { class: "num" }, "Bobot Jenis")));
   const badan = data.map((k) => {
-    const baris = [];
+    const baris = []; // [kat, jumlahBarisKat (0 = lanjutan), asesmen]
     for (const kat of komponenDari(k.id)) {
       const jenis = jenisDari(kat.id);
-      (jenis.length ? jenis : [null]).forEach((a, i) => baris.push([i === 0 ? kat : null, a]));
+      (jenis.length ? jenis : [null]).forEach((a, i) => baris.push([kat, i === 0 ? Math.max(jenis.length, 1) : 0, a]));
     }
-    if (!baris.length) baris.push([null, null]);
-    return el("tbody", { class: k.id === MK.aktif ? "aktif" : "" }, baris.map(([kat, a], i) => el("tr", {},
-      i === 0 ? [el("td", {}, k.kode_mk), el("td", {}, k.nama_mk), el("td", {}, nilaiKol(k, "tahun")), el("td", {}, nilaiKol(k, "periode"))]
-              : [el("td"), el("td"), el("td"), el("td")],
-      el("td", {}, kat ? kat.nama : (i === 0 ? el("span", { class: "muted" }, "belum ada komponen") : "")),
-      el("td", { class: "num" }, kat ? persen(kat.bobot) : ""),
-      el("td", {}, a ? a.nama : ""),
-      el("td", { class: "num" }, a ? `${a.bobot_jenis != null ? persen(a.bobot_jenis) : "–"} (${persen(a.bobot ?? kat?.bobot ?? 0)})` : ""))));
+    if (!baris.length) baris.push([null, 1, null]);
+    const n = baris.length;
+    return el("tbody", { class: k.id === MK.aktif ? "aktif" : "" }, baris.map(([kat, rs, a], i) => el("tr", {},
+      i === 0 ? [el("td", { rowspan: n, class: "mk tebal" }, k.kode_mk), el("td", { rowspan: n, class: "mk tebal" }, k.nama_mk),
+                 el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "tahun")), el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "periode"))] : [],
+      rs ? [el("td", { rowspan: rs }, kat ? kat.nama : el("span", { class: "muted" }, "belum ada komponen")),
+            el("td", { rowspan: rs, class: "num" }, kat ? persen(kat.bobot) : "")] : [],
+      el("td", {}, a ? a.nama : el("span", { class: "muted" }, kat ? "–" : "")),
+      el("td", { class: "num" }, a ? [a.bobot_jenis != null ? persen(a.bobot_jenis) : "–", " ", el("span", { class: "muted" }, `(${persen(a.bobot ?? kat?.bobot ?? 0)})`)] : ""))));
   });
   $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 8, class: "muted" }, "Belum ada mata kuliah.")))]));
 }

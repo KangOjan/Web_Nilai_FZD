@@ -34,27 +34,45 @@ td input.skor.changed{border-color:var(--acc);background:var(--chip)}
 .center{max-width:380px;margin:10vh auto}
 .hidden{display:none!important}
 .sticky-col{position:sticky;left:0;background:var(--card)}
-.layout{display:flex;min-height:calc(100vh - 58px)}
+.layout{display:flex;min-height:calc(100vh - 58px);background:linear-gradient(to right,var(--card) 0 210px,var(--line) 210px 211px,transparent 211px)}
 .layout>main{flex:1;min-width:0;margin:0 auto}
-.sidebar{flex:0 0 210px;position:sticky;top:0;height:calc(100vh - 58px);display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--card);border-right:1px solid var(--line)}
+.sidebar{flex:0 0 210px;position:sticky;top:0;height:calc(100vh - 58px);display:flex;flex-direction:column;gap:10px;padding:16px}
 .sidebar button{text-align:left}
 .sidebar button[aria-current=true]{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
 .sambutan{font-size:40px;text-align:center;margin:40px 0}
-@media (max-width:700px){.layout{flex-direction:column}.sidebar{flex:none;position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
+@media (max-width:700px){.layout{flex-direction:column;background:none}.sidebar{flex:none;position:static;height:auto;background:var(--card);flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
 .sidebar-bawah{margin-top:auto;display:flex;flex-direction:column;gap:6px}
 .kecil{font-size:13px}
-fieldset.kmk{margin:0}
-fieldset.kmk legend{font-weight:600;padding:0 6px}
-.kmk-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-top:16px}
-.kmk-box{border:1px solid var(--line);border-radius:8px;padding:12px}
-.kmk-box h3{font-size:14px;margin:0 0 4px}
-.kmk-box.mati{opacity:.5}
-.kmk-2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.judul-hal{margin:4px 0 16px}
+.judul-hal h2{font-size:22px;margin:0}
+.judul-hal p{margin:2px 0 0}
+.kmk-pilih label{margin-top:0}
+.kmk-pilih-baris{display:grid;grid-template-columns:1fr auto auto;gap:8px}
+.kmk-pilih-baris button{min-width:90px}
+.kmk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.kmk-box{display:flex;flex-direction:column;margin:0;transition:opacity .15s}
+.kmk-box.mati{opacity:.55}
+.kmk-kepala{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.kmk-kepala h3{font-size:15px;margin:0;flex:1}
+.kmk-kepala .chip{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.langkah{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acc-fg);font-size:13px;font-weight:700;flex:none}
+.kmk-box .info{margin:0 0 4px;min-height:20px}
+.kmk-2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.satuan{position:relative}
+.satuan input{padding-right:30px}
+.satuan span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.aksi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:16px}
+.tabel-bingkai{border:1px solid var(--line);border-radius:8px}
+.kmk-tabel th{background:var(--chip);color:var(--fg);padding:10px;position:sticky;top:0}
+.kmk-tabel td{padding:8px 10px;vertical-align:top}
 .kmk-tabel th.urut{cursor:pointer;user-select:none}
-.kmk-tabel td{vertical-align:top}
-.kmk-tabel tbody.aktif{background:var(--chip)}
-.kmk-tabel tbody+tbody{border-top:2px solid var(--line)}
-@media (max-width:900px){.kmk-grid{grid-template-columns:1fr}}
+.kmk-tabel th.urut:hover{color:var(--acc)}
+.kmk-tabel tbody+tbody tr:first-child td{border-top:2px solid var(--line)}
+.kmk-tabel td[rowspan]{border-right:1px solid var(--line)}
+.kmk-tabel tbody:last-child tr:last-child td,.kmk-tabel tbody:last-child td.mk{border-bottom:0}
+.kmk-tabel tbody.aktif td{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.kmk-tabel td.tebal{font-weight:600}
+@media (max-width:1000px){.kmk-grid{grid-template-columns:1fr}}
 .modal-latar{position:fixed;inset:0;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .modal h3{margin:0 0 8px;font-size:17px}
