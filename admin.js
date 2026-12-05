@@ -14,11 +14,13 @@ function bukaHalaman(id) {
   document.querySelectorAll("main > .halaman").forEach((h) => h.classList.toggle("hidden", h.id !== id));
   document.querySelectorAll("#menu-admin button").forEach((b) => b.setAttribute("aria-current", b.dataset.halaman === id));
   if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
+  window.scrollTo(0, 0);
 }
 document.querySelectorAll("#menu-admin button").forEach((b) =>
   b.addEventListener("click", () => bukaHalaman(b.dataset.halaman))
 );
 bukaHalaman(location.hash.slice(1) || "Halaman_Dashboard");
+window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0)));
 
 // ---------- tab ----------
 document.querySelectorAll(".tabs button").forEach((b) =>

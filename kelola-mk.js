@@ -47,18 +47,18 @@ function renderMK() {
 
   // status bagian form
   const aktif = MK.list.find((k) => k.id === MK.aktif);
-  $("mk-mode").textContent = aktif ? "Mode ubah" : "Baru"; $("mk-mode").title = aktif ? "Sedang mengubah " + aktif.nama_mk : "";
-  $("komp-form").classList.toggle("mati", !aktif);
-  $("jenis-form").classList.toggle("mati", !aktif || !MK.kompSelesai);
-  $("komp-info").textContent = !aktif ? "Simpan Data Mata Kuliah dulu."
-    : `Total bobot komponen: ${persen(totalKomponen(aktif.id))} dari 100%.`;
-  $("jenis-info").textContent = !aktif ? "Simpan Data Mata Kuliah dulu."
-    : !MK.kompSelesai ? "Tekan Selesai di Komponen Penilaian dulu." : "Jumlah bobot jenis dalam satu komponen = 100%.";
+  $("mk-mode").textContent = aktif ? "Mengubah: " + aktif.nama_mk : "Mata kuliah baru";
+  $("komp-isi").disabled = !aktif;
+  $("jenis-isi").disabled = !aktif || !MK.kompSelesai;
+  const tk = aktif ? totalKomponen(aktif.id) : 0;
+  $("komp-info").textContent = !aktif ? "Simpan Data Mata Kuliah dulu." : `Total bobot komponen: ${persen(tk)} dari 100%`;
+  isiBar($("komp-bar"), tk);
   const js = $("jenis-komp"), jsLama = js.value;
-  js.replaceChildren(el("option", { value: "" }, "Komponen Penilaian"),
+  js.replaceChildren(el("option", { value: "" }, "Pilih komponen"),
     ...(aktif ? komponenDari(aktif.id) : []).map((k) =>
-      el("option", { value: k.id }, `${k.nama} (${persen(k.bobot)}) – terisi ${persen(totalJenis(k.id))}`)));
+      el("option", { value: k.id }, `${k.nama} (${persen(k.bobot)})`)));
   js.value = [...js.options].some((o) => o.value === jsLama) ? jsLama : "";
+  infoJenis();
 
   // tabel
   const kolom = [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester"]];
@@ -86,8 +86,23 @@ function renderMK() {
       el("td", {}, a ? a.nama : el("span", { class: "muted" }, kat ? "–" : "")),
       el("td", { class: "num" }, a ? [a.bobot_jenis != null ? persen(a.bobot_jenis) : "–", " ", el("span", { class: "muted" }, `(${persen(a.bobot ?? kat?.bobot ?? 0)})`)] : ""))));
   });
-  $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 8, class: "muted" }, "Belum ada mata kuliah.")))]));
+  $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 8, class: "muted mk" }, "Belum ada mata kuliah.")))]));
 }
+
+function isiBar(bar, n) {
+  bar.style.width = Math.min(n, 100) + "%";
+  bar.className = hampir(n, 100) ? "pas" : n > 100 ? "lebih" : "";
+}
+function infoJenis() {
+  const aktif = MK.list.find((k) => k.id === MK.aktif), kat = MK.kategori.find((k) => k.id === $("jenis-komp").value);
+  const t = kat ? totalJenis(kat.id) : 0;
+  $("jenis-info").textContent = !aktif ? "Simpan Data Mata Kuliah dulu."
+    : !MK.kompSelesai ? "Tekan Selesai di Komponen Penilaian dulu."
+    : !kat ? "Pilih komponen untuk melihat total bobot jenisnya."
+    : `Total bobot jenis di ${kat.nama}: ${persen(t)} dari 100%`;
+  isiBar($("jenis-bar"), t);
+}
+$("jenis-komp").addEventListener("change", infoJenis);
 
 function kosongkanMK() {
   $("mk-form").reset(); $("komp-form").reset(); $("jenis-form").reset();
