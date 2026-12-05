@@ -8,11 +8,23 @@ const S = {
 const $ = (id) => document.getElementById(id);
 const kunci = (a, m) => `${a}|${m}`;
 
+// ---------- menu samping (halaman) ----------
+function bukaHalaman(id) {
+  if (!document.getElementById(id)) id = "Halaman_Dashboard";
+  document.querySelectorAll("main > .halaman").forEach((h) => h.classList.toggle("hidden", h.id !== id));
+  document.querySelectorAll("#menu-admin button").forEach((b) => b.setAttribute("aria-current", b.dataset.halaman === id));
+  if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
+}
+document.querySelectorAll("#menu-admin button").forEach((b) =>
+  b.addEventListener("click", () => bukaHalaman(b.dataset.halaman))
+);
+bukaHalaman(location.hash.slice(1) || "Halaman_Dashboard");
+
 // ---------- tab ----------
 document.querySelectorAll(".tabs button").forEach((b) =>
   b.addEventListener("click", () => {
     document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", x === b));
-    document.querySelectorAll("main > section").forEach((s) => s.classList.toggle("hidden", s.id !== "tab-" + b.dataset.tab));
+    document.querySelectorAll("#Halaman_Kelola_Semua > section").forEach((s) => s.classList.toggle("hidden", s.id !== "tab-" + b.dataset.tab));
   })
 );
 

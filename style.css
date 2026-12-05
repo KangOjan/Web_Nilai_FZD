@@ -34,3 +34,10 @@ td input.skor.changed{border-color:var(--acc);background:var(--chip)}
 .center{max-width:380px;margin:10vh auto}
 .hidden{display:none!important}
 .sticky-col{position:sticky;left:0;background:var(--card)}
+.layout{display:flex;min-height:calc(100vh - 58px)}
+.layout>main{flex:1;min-width:0;margin:0 auto}
+.sidebar{flex:0 0 210px;display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--card);border-right:1px solid var(--line)}
+.sidebar button{text-align:left}
+.sidebar button[aria-current=true]{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
+.sambutan{font-size:40px;text-align:center;margin:40px 0}
+@media (max-width:700px){.layout{flex-direction:column}.sidebar{flex:none;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}

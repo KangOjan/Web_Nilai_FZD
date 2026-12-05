@@ -11,7 +11,32 @@
   <span class="muted" id="nama-admin"></span>
   <button onclick="keluar()">Keluar</button>
 </header>
+<div class="layout">
+<nav class="sidebar" id="menu-admin">
+  <button data-halaman="Halaman_Dashboard" aria-current="true">Dashboard</button>
+  <button data-halaman="Halaman_Kelola_Mata_Kuliah">Kelola Mata Kuliah</button>
+  <button data-halaman="Halaman_Kelola_Mahasiswa">Kelola Mahasiswa</button>
+  <button data-halaman="Halaman_Kelola_Pengguna">Kelola Pengguna</button>
+  <button data-halaman="Halaman_Kelola_Semua">Kelola Semua</button>
+</nav>
 <main>
+<!-- BERANDA -->
+<div id="Halaman_Dashboard" class="halaman">
+  <h1 class="sambutan">Selamat Datang</h1>
+</div>
+
+<div id="Halaman_Kelola_Mata_Kuliah" class="halaman hidden">
+  <div class="card"><h2>Kelola Mata Kuliah</h2><p class="muted">Halaman ini masih disiapkan. Untuk sekarang, kelola mata kuliah lewat menu <b>Kelola Semua</b>.</p></div>
+</div>
+<div id="Halaman_Kelola_Mahasiswa" class="halaman hidden">
+  <div class="card"><h2>Kelola Mahasiswa</h2><p class="muted">Halaman ini masih disiapkan. Untuk sekarang, kelola mahasiswa lewat menu <b>Kelola Semua</b> → tab Peserta.</p></div>
+</div>
+<div id="Halaman_Kelola_Pengguna" class="halaman hidden">
+  <div class="card"><h2>Kelola Pengguna</h2><p class="muted">Halaman ini masih disiapkan.</p></div>
+</div>
+
+<!-- KELOLA SEMUA (halaman admin lama) -->
+<div id="Halaman_Kelola_Semua" class="halaman hidden">
   <div class="card">
     <div class="row">
       <div><label for="pilih-kelas">Kelas & mata kuliah</label><select id="pilih-kelas"></select></div>
@@ -97,7 +122,9 @@
     <table id="tabel-indeks" style="max-width:320px"></table>
     <button class="primary" id="simpan-indeks" style="margin-top:12px">Simpan rentang</button>
   </section>
+</div>
 </main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
