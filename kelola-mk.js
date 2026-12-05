@@ -1,0 +1,222 @@
+// Halaman Kelola Mata Kuliah.
+// Peta ke database: Mata Kuliah = kelas, Komponen Penilaian = kategori (bobot = % nilai akhir),
+// Jenis Komponen = asesmen (bobot_jenis = % dari komponen; bobot = sumbangan ke nilai akhir).
+// Komponen tanpa jenis memakai satu asesmen "bawaan" bernama sama dengan komponennya,
+// supaya tetap bisa diisi nilai di Kelola Semua.
+const MK = { list: [], kategori: [], asesmen: [], aktif: null, kompSelesai: false, urut: { kol: "kode_mk", naik: true }, perluSQL: false };
+const SQL_JENIS = "alter table public.asesmen add column if not exists bobot_jenis numeric(6,2) check (bobot_jenis is null or (bobot_jenis > 0 and bobot_jenis <= 100));";
+const nm = (k) => `${k.nama_mk}${k.kode_mk ? " (" + k.kode_mk + ")" : ""}${k.semester ? " – " + k.semester : ""}`;
+const pecahSemester = (s = "") => { const m = s.match(/^(\S+)\s+(Gasal|Genap)$/i); return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1).toLowerCase()] : [s, ""]; };
+const persen = (n) => fmt(n) + "%";
+const hampir = (a, b) => Math.abs(a - b) < 0.005;
+const info = (judul, pesan) => popup(judul, pesan);
+
+async function muatMK() {
+  let ase = await sb.from("asesmen").select("id,kelas_id,kategori_id,nama,bobot,bobot_jenis,urutan");
+  MK.perluSQL = !!ase.error && /bobot_jenis/.test(ase.error.message);
+  if (MK.perluSQL) ase = await sb.from("asesmen").select("id,kelas_id,kategori_id,nama,bobot,urutan");
+  const [kel, kat] = await Promise.all([
+    sb.from("kelas").select("*"),
+    sb.from("kategori").select("*").order("urutan").order("nama"),
+  ]);
+  MK.list = cek(kel); MK.kategori = cek(kat); MK.asesmen = cek(ase).sort((a, b) => (a.urutan - b.urutan) || a.nama.localeCompare(b.nama, "id", { numeric: true }));
+  if (MK.aktif && !MK.list.some((k) => k.id === MK.aktif)) kosongkanMK();
+  renderMK();
+}
+
+// asesmen bawaan = komponen yang belum punya jenis
+const jenisDari = (katId) => {
+  const kat = MK.kategori.find((k) => k.id === katId);
+  return MK.asesmen.filter((a) => a.kategori_id === katId && !(a.bobot_jenis == null && a.nama === kat?.nama));
+};
+const bawaanDari = (katId) => {
+  const kat = MK.kategori.find((k) => k.id === katId);
+  return MK.asesmen.find((a) => a.kategori_id === katId && a.bobot_jenis == null && a.nama === kat?.nama);
+};
+const komponenDari = (kelasId) => MK.kategori.filter((k) => k.kelas_id === kelasId);
+const totalKomponen = (kelasId) => komponenDari(kelasId).reduce((s, k) => s + Number(k.bobot), 0);
+const totalJenis = (katId) => jenisDari(katId).reduce((s, a) => s + Number(a.bobot_jenis ?? 0), 0);
+
+function renderMK() {
+  // combobox
+  const sel = $("mk-pilih"), lama = sel.value;
+  const urutNama = [...MK.list].sort((a, b) => (b.semester || "").localeCompare(a.semester || "") || a.nama_mk.localeCompare(b.nama_mk));
+  sel.replaceChildren(el("option", { value: "" }, MK.list.length ? "Pilih Mata Kuliah" : "Belum ada mata kuliah"),
+    ...urutNama.map((k) => el("option", { value: k.id }, nm(k))));
+  sel.value = MK.list.some((k) => k.id === lama) ? lama : "";
+
+  // status bagian form
+  const aktif = MK.list.find((k) => k.id === MK.aktif);
+  $("mk-mode").textContent = aktif ? "Mengubah: " + aktif.nama_mk : "Baru";
+  $("komp-form").classList.toggle("mati", !aktif);
+  $("jenis-form").classList.toggle("mati", !aktif || !MK.kompSelesai);
+  $("komp-info").textContent = !aktif ? "Simpan Data Mata Kuliah dulu."
+    : `Total bobot komponen: ${persen(totalKomponen(aktif.id))} dari 100%.`;
+  $("jenis-info").textContent = !aktif ? "Simpan Data Mata Kuliah dulu."
+    : !MK.kompSelesai ? "Tekan Selesai di Komponen Penilaian dulu." : "Jumlah bobot jenis dalam satu komponen = 100%.";
+  const js = $("jenis-komp"), jsLama = js.value;
+  js.replaceChildren(el("option", { value: "" }, "Komponen Penilaian"),
+    ...(aktif ? komponenDari(aktif.id) : []).map((k) =>
+      el("option", { value: k.id }, `${k.nama} (${persen(k.bobot)}) – terisi ${persen(totalJenis(k.id))}`)));
+  js.value = [...js.options].some((o) => o.value === jsLama) ? jsLama : "";
+
+  // tabel
+  const kolom = [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester"]];
+  const nilaiKol = (k, kol) => kol === "tahun" ? pecahSemester(k.semester)[0] : kol === "periode" ? pecahSemester(k.semester)[1] : (k[kol] || "");
+  const { kol, naik } = MK.urut;
+  const data = [...MK.list].sort((a, b) => (naik ? 1 : -1) * String(nilaiKol(a, kol)).localeCompare(String(nilaiKol(b, kol)), "id", { numeric: true }));
+  const thead = el("thead", {}, el("tr", {},
+    kolom.map(([k, l]) => el("th", { class: "urut", onclick: () => { MK.urut = { kol: k, naik: kol === k ? !naik : true }; renderMK(); } },
+      l + (kol === k ? (naik ? " ▲" : " ▼") : " ⇅"))),
+    el("th", {}, "Komponen Penilaian"), el("th", { class: "num" }, "Bobot Penilaian"),
+    el("th", {}, "Jenis Komponen"), el("th", { class: "num" }, "Bobot Jenis")));
+  const badan = data.map((k) => {
+    const baris = [];
+    for (const kat of komponenDari(k.id)) {
+      const jenis = jenisDari(kat.id);
+      (jenis.length ? jenis : [null]).forEach((a, i) => baris.push([i === 0 ? kat : null, a]));
+    }
+    if (!baris.length) baris.push([null, null]);
+    return el("tbody", { class: k.id === MK.aktif ? "aktif" : "" }, baris.map(([kat, a], i) => el("tr", {},
+      i === 0 ? [el("td", {}, k.kode_mk), el("td", {}, k.nama_mk), el("td", {}, nilaiKol(k, "tahun")), el("td", {}, nilaiKol(k, "periode"))]
+              : [el("td"), el("td"), el("td"), el("td")],
+      el("td", {}, kat ? kat.nama : (i === 0 ? el("span", { class: "muted" }, "belum ada komponen") : "")),
+      el("td", { class: "num" }, kat ? persen(kat.bobot) : ""),
+      el("td", {}, a ? a.nama : ""),
+      el("td", { class: "num" }, a ? `${a.bobot_jenis != null ? persen(a.bobot_jenis) : "–"} (${persen(a.bobot ?? kat?.bobot ?? 0)})` : ""))));
+  });
+  $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 8, class: "muted" }, "Belum ada mata kuliah.")))]));
+}
+
+function kosongkanMK() {
+  $("mk-form").reset(); $("komp-form").reset(); $("jenis-form").reset();
+  MK.aktif = null; MK.kompSelesai = false; $("mk-pilih").value = "";
+}
+
+async function segarkanKelolaSemua() { try { await muatKelas(S.kelasId); } catch {} }
+
+// ---------- pilih / hapus / ubah ----------
+function mkTerpilih() {
+  const k = MK.list.find((k) => k.id === $("mk-pilih").value);
+  if (!k) info("Pilih mata kuliah dulu", "Pilih mata kuliah di kotak \"Pilih Mata Kuliah\" terlebih dahulu.");
+  return k;
+}
+
+$("mk-hapus").addEventListener("click", async () => {
+  const k = mkTerpilih(); if (!k) return;
+  const ya = await popup("Apakah Anda yakin?",
+    `Mata kuliah "${k.nama_mk}" akan dihapus. Ini akan menyebabkan semua data tentang MK ini, daftar mahasiswanya, dan nilainya hilang.`,
+    [{ label: "Tidak", nilai: false }, { label: "Yakin", nilai: true, kelas: "bahaya" }]);
+  if (!ya) return;
+  const { error } = await sb.from("kelas").delete().eq("id", k.id);
+  if (error) return info("Gagal menghapus", error.message);
+  if (MK.aktif === k.id) kosongkanMK();
+  await muatMK(); segarkanKelolaSemua();
+  info("Berhasil", `MK ${k.nama_mk} berhasil dihapus.`);
+});
+
+$("mk-ubah").addEventListener("click", () => {
+  const k = mkTerpilih(); if (!k) return;
+  const f = $("mk-form"), [tahun, periode] = pecahSemester(k.semester);
+  f.kode_mk.value = k.kode_mk || ""; f.nama_mk.value = k.nama_mk; f.tahun.value = tahun; f.periode.value = periode;
+  MK.aktif = k.id; MK.kompSelesai = komponenDari(k.id).length > 0 && hampir(totalKomponen(k.id), 100);
+  renderMK(); f.kode_mk.focus();
+});
+
+$("mk-kosongkan").addEventListener("click", () => { kosongkanMK(); renderMK(); });
+
+// ---------- simpan data MK ----------
+$("mk-form").noValidate = true;
+$("mk-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, kosong = [];
+  [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester (Gasal/Genap)"]]
+    .forEach(([n, l]) => { if (!f[n].value.trim()) kosong.push(l); });
+  if (kosong.length) return info("Isian belum lengkap", "Isi dulu: " + kosong.join(", ") + ".");
+  if (!/^\d{4}\/\d{4}$/.test(f.tahun.value.trim())) return info("Tahun Ajaran tidak sesuai", "Tulis Tahun Ajaran seperti ini: 2026/2027.");
+  const data = { kode_mk: f.kode_mk.value.trim(), nama_mk: f.nama_mk.value.trim(), semester: `${f.tahun.value.trim()} ${f.periode.value}` };
+  const res = MK.aktif
+    ? await sb.from("kelas").update(data).eq("id", MK.aktif).select().single()
+    : await sb.from("kelas").insert({ ...data, nama_kelas: "" }).select().single();
+  if (res.error) return info("Gagal menyimpan", res.error.code === "23505"
+    ? `Mata kuliah "${data.nama_mk}" untuk ${data.semester} sudah ada.` : res.error.message);
+  const baru = !MK.aktif;
+  MK.aktif = res.data.id;
+  await muatMK(); segarkanKelolaSemua();
+  info("Tersimpan", baru ? `MK ${data.nama_mk} tersimpan. Sekarang isi Komponen Penilaian.` : `Data MK ${data.nama_mk} diperbarui.`);
+});
+
+// ---------- komponen penilaian ----------
+$("komp-form").noValidate = true;
+$("komp-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!MK.aktif) return info("Belum ada mata kuliah", "Isi Data Mata Kuliah lalu tekan Simpan Data dulu.");
+  const f = e.target, nama = f.nama.value.trim(), bobot = Number(f.bobot.value);
+  if (!nama) return info("Isian belum lengkap", "Isi Nama Komponen dulu.");
+  if (!(bobot > 0 && bobot <= 100)) return info("Bobot tidak sesuai", "Bobot komponen harus lebih dari 0 dan paling besar 100%.");
+  const urutan = komponenDari(MK.aktif).length;
+  const r = await sb.from("kategori").insert({ kelas_id: MK.aktif, nama, bobot, urutan }).select().single();
+  if (r.error) return info("Gagal menambah", r.error.code === "23505" ? `Komponen "${nama}" sudah ada di MK ini.` : r.error.message);
+  const r2 = await sb.from("asesmen").insert({ kelas_id: MK.aktif, kategori_id: r.data.id, nama, bobot, urutan: urutan * 100 });
+  if (r2.error) toast(r2.error.message, true);
+  MK.kompSelesai = false; f.reset(); f.nama.focus();
+  await muatMK(); segarkanKelolaSemua();
+});
+
+$("komp-selesai").addEventListener("click", () => {
+  if (!MK.aktif) return info("Belum ada mata kuliah", "Isi Data Mata Kuliah lalu tekan Simpan Data dulu.");
+  const t = totalKomponen(MK.aktif);
+  if (!hampir(t, 100)) {
+    MK.kompSelesai = false; renderMK();
+    return info("Bobot belum pas", `Jumlah bobot Komponen Penilaian sekarang ${persen(t)}, masih ${t < 100 ? "di bawah" : "di atas"} 100%.`);
+  }
+  MK.kompSelesai = true; renderMK();
+  info("Komponen selesai", "Bobot komponen sudah 100%. Sekarang bisa isi Jenis Komponen (kalau perlu).");
+});
+
+// ---------- jenis komponen ----------
+$("jenis-form").noValidate = true;
+$("jenis-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!MK.aktif || !MK.kompSelesai) return info("Belum bisa", "Tekan Selesai di Komponen Penilaian dulu (jumlah bobotnya harus 100%).");
+  if (MK.perluSQL) return info("Database perlu diperbarui", "Jalankan perintah ini sekali di Supabase → SQL Editor, lalu muat ulang halaman:\n\n" + SQL_JENIS);
+  const f = e.target, kat = MK.kategori.find((k) => k.id === f.kategori_id.value);
+  const nama = f.nama.value.trim(), pct = Number(f.bobot.value);
+  if (!kat) return info("Isian belum lengkap", "Pilih Komponen Penilaian dulu.");
+  if (!nama) return info("Isian belum lengkap", "Isi Nama Jenis dulu.");
+  if (!(pct > 0 && pct <= 100)) return info("Bobot tidak sesuai", "Bobot jenis harus lebih dari 0 dan paling besar 100%.");
+  const sisa = 100 - totalJenis(kat.id);
+  if (pct > sisa + 0.005) return info("Bobot kelebihan", `Bobot jenis di komponen ${kat.nama} sudah ${persen(100 - sisa)}. Sisa yang bisa ditambah: ${persen(sisa)}.`);
+
+  // komponen yang tadinya tanpa jenis: hapus asesmen bawaannya dulu
+  const bawaan = bawaanDari(kat.id);
+  if (bawaan) {
+    const { count } = await sb.from("nilai").select("asesmen_id", { count: "exact", head: true }).eq("asesmen_id", bawaan.id).not("skor", "is", null);
+    if (count && !(await popup("Ada nilai tersimpan", `Komponen ${kat.nama} sudah punya ${count} nilai mahasiswa. Kalau ditambah jenis, nilai itu akan hilang. Lanjutkan?`,
+      [{ label: "Tidak", nilai: false }, { label: "Lanjutkan", nilai: true, kelas: "bahaya" }]))) return;
+    const d = await sb.from("asesmen").delete().eq("id", bawaan.id);
+    if (d.error) return info("Gagal", d.error.message);
+  }
+  const urutan = kat.urutan * 100 + jenisDari(kat.id).length + 1;
+  const r = await sb.from("asesmen").insert({ kelas_id: MK.aktif, kategori_id: kat.id, nama, bobot_jenis: pct,
+    bobot: Math.round(Number(kat.bobot) * pct) / 100, urutan });
+  if (r.error) {
+    if (bawaan) await sb.from("asesmen").insert({ kelas_id: MK.aktif, kategori_id: kat.id, nama: kat.nama, bobot: kat.bobot, urutan: bawaan.urutan });
+    await muatMK();
+    return info("Gagal menambah", r.error.code === "23505" ? `Nama "${nama}" sudah dipakai di MK ini. Pakai nama lain, mis. "${nama} 1".` : r.error.message);
+  }
+  f.nama.value = ""; f.bobot.value = ""; f.nama.focus();
+  await muatMK(); segarkanKelolaSemua();
+});
+
+$("jenis-selesai").addEventListener("click", () => {
+  if (!MK.aktif || !MK.kompSelesai) return info("Belum bisa", "Tekan Selesai di Komponen Penilaian dulu.");
+  const salah = komponenDari(MK.aktif).filter((k) => jenisDari(k.id).length && !hampir(totalJenis(k.id), 100))
+    .map((k) => `• ${k.nama}: ${persen(totalJenis(k.id))}`);
+  if (salah.length) return info("Bobot jenis belum pas", "Jumlah bobot jenis tiap komponen harus 100%:\n" + salah.join("\n"));
+  info("Selesai", "Semua komponen dan jenisnya sudah pas. Mata kuliah siap dipakai di Kelola Semua.");
+});
+
+document.querySelector('#menu-admin [data-halaman="Halaman_Kelola_Mata_Kuliah"]').addEventListener("click", () => muatMK().catch(() => {}));
+
+(async () => { await wajibLogin("admin"); await muatMK(); })();

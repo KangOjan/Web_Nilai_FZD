@@ -69,6 +69,11 @@ create table if not exists public.asesmen (
   unique (kelas_id, nama)
 );
 
+-- Bobot jenis (persen dari bobot komponennya). Diisi oleh halaman Kelola Mata Kuliah;
+-- kolom bobot tetap menyimpan sumbangan asesmen ke nilai akhir.
+alter table public.asesmen add column if not exists bobot_jenis numeric(6,2)
+  check (bobot_jenis is null or (bobot_jenis > 0 and bobot_jenis <= 100));
+
 -- Nilai satu mahasiswa untuk satu asesmen (0–100).
 create table if not exists public.nilai (
   asesmen_id uuid not null references public.asesmen (id) on delete cascade,

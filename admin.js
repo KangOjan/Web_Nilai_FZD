@@ -33,7 +33,7 @@ async function muatKelas(pilih) {
   S.kelasList = cek(await sb.from("kelas").select("*").order("semester", { ascending: false }).order("nama_mk").order("nama_kelas"));
   const sel = $("pilih-kelas");
   sel.replaceChildren(...S.kelasList.map((k) =>
-    el("option", { value: k.id }, `${k.nama_mk} – ${k.nama_kelas}${k.semester ? " (" + k.semester + ")" : ""}`)));
+    el("option", { value: k.id }, `${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " (" + k.semester + ")" : ""}`)));
   if (!S.kelasList.length) sel.append(el("option", { value: "" }, "Belum ada kelas, tambahkan di bawah"));
   S.kelasId = pilih || localStorage.getItem("kelasId") || S.kelasList[0]?.id || null;
   if (!S.kelasList.some((k) => k.id === S.kelasId)) S.kelasId = S.kelasList[0]?.id || null;
@@ -58,7 +58,7 @@ $("form-kelas").addEventListener("submit", async (e) => {
 
 $("hapus-kelas").addEventListener("click", async () => {
   const k = S.kelasList.find((k) => k.id === S.kelasId);
-  if (!k || !confirm(`Hapus kelas "${k.nama_mk} – ${k.nama_kelas}" beserta semua asesmen dan nilainya? Akun mahasiswa tetap ada.`)) return;
+  if (!k || !confirm(`Hapus kelas "${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}" beserta semua asesmen dan nilainya? Akun mahasiswa tetap ada.`)) return;
   cek(await sb.from("kelas").delete().eq("id", k.id));
   toast("Kelas dihapus.");
   await muatKelas();

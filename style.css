@@ -36,8 +36,28 @@ td input.skor.changed{border-color:var(--acc);background:var(--chip)}
 .sticky-col{position:sticky;left:0;background:var(--card)}
 .layout{display:flex;min-height:calc(100vh - 58px)}
 .layout>main{flex:1;min-width:0;margin:0 auto}
-.sidebar{flex:0 0 210px;display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--card);border-right:1px solid var(--line)}
+.sidebar{flex:0 0 210px;position:sticky;top:0;height:calc(100vh - 58px);display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--card);border-right:1px solid var(--line)}
 .sidebar button{text-align:left}
 .sidebar button[aria-current=true]{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
 .sambutan{font-size:40px;text-align:center;margin:40px 0}
-@media (max-width:700px){.layout{flex-direction:column}.sidebar{flex:none;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
+@media (max-width:700px){.layout{flex-direction:column}.sidebar{flex:none;position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}}
+.sidebar-bawah{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.kecil{font-size:13px}
+fieldset.kmk{margin:0}
+fieldset.kmk legend{font-weight:600;padding:0 6px}
+.kmk-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-top:16px}
+.kmk-box{border:1px solid var(--line);border-radius:8px;padding:12px}
+.kmk-box h3{font-size:14px;margin:0 0 4px}
+.kmk-box.mati{opacity:.5}
+.kmk-2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.kmk-tabel th.urut{cursor:pointer;user-select:none}
+.kmk-tabel td{vertical-align:top}
+.kmk-tabel tbody.aktif{background:var(--chip)}
+.kmk-tabel tbody+tbody{border-top:2px solid var(--line)}
+@media (max-width:900px){.kmk-grid{grid-template-columns:1fr}}
+.modal-latar{position:fixed;inset:0;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal h3{margin:0 0 8px;font-size:17px}
+.modal p{margin:0 0 16px;white-space:pre-line}
+.modal .tombol{display:flex;gap:8px;justify-content:flex-end}
+button.bahaya{background:var(--err);color:#fff;border-color:var(--err)}

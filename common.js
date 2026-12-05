@@ -61,3 +61,20 @@ function indeksDari(nilai, rentang) {
   const r = [...rentang].sort((a, b) => b.batas_bawah - a.batas_bawah).find((r) => nilai >= r.batas_bawah);
   return r ? r.huruf : "–";
 }
+
+// Pop-up sendiri (bukan alert/confirm bawaan browser).
+// tombol: [{ label, nilai, kelas }] -> Promise berisi `nilai` tombol yang ditekan.
+function popup(judul, pesan, tombol = [{ label: "OK", nilai: true, kelas: "primary" }]) {
+  return new Promise((selesai) => {
+    const tutup = (v) => { latar.remove(); document.removeEventListener("keydown", esc); selesai(v); };
+    const esc = (e) => { if (e.key === "Escape") tutup(null); };
+    const latar = el("div", { class: "modal-latar", onclick: (e) => { if (e.target === latar) tutup(null); } },
+      el("div", { class: "modal", role: "dialog", "aria-modal": "true" },
+        el("h3", {}, judul), el("p", {}, pesan),
+        el("div", { class: "tombol" }, tombol.map((t) =>
+          el("button", { class: t.kelas || "", onclick: () => tutup(t.nilai) }, t.label)))));
+    document.addEventListener("keydown", esc);
+    document.body.append(latar);
+    latar.querySelector(".tombol button:last-child").focus();
+  });
+}
