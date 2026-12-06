@@ -328,3 +328,23 @@ grant select, insert, update, delete on
   public.profiles, public.kelas, public.peserta, public.kategori,
   public.asesmen, public.nilai, public.indeks_rentang
   to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Rata-rata kelas per asesmen untuk halaman mahasiswa.
+-- Mahasiswa hanya boleh memanggil untuk kelas yang diikutinya; yang
+-- dikembalikan hanya rata-rata, bukan nilai mahasiswa lain.
+-- ---------------------------------------------------------------------
+create or replace function public.rata_kelas(p_kelas uuid)
+returns table (asesmen_id uuid, rata numeric, jumlah int)
+language sql stable security definer set search_path = public as $$
+  select a.id, round(avg(n.skor), 2), count(n.skor)::int
+  from public.asesmen a
+  left join public.nilai n on n.asesmen_id = a.id
+    and n.mahasiswa_id in (select s.mahasiswa_id from public.peserta s where s.kelas_id = p_kelas)
+  where a.kelas_id = p_kelas
+    and (public.is_admin() or exists (
+      select 1 from public.peserta s where s.kelas_id = p_kelas and s.mahasiswa_id = auth.uid()))
+  group by a.id
+$$;
+revoke all on function public.rata_kelas(uuid) from public, anon;
+grant execute on function public.rata_kelas(uuid) to authenticated;
