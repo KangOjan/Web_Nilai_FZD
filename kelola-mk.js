@@ -66,8 +66,8 @@ function renderMK() {
   const { kol, naik } = MK.urut;
   const data = [...MK.list].sort((a, b) => (naik ? 1 : -1) * String(nilaiKol(a, kol)).localeCompare(String(nilaiKol(b, kol)), "id", { numeric: true }));
   const thead = el("thead", {}, el("tr", {},
-    kolom.map(([k, l]) => el("th", { class: "urut", onclick: () => { MK.urut = { kol: k, naik: kol === k ? !naik : true }; renderMK(); } },
-      l + (kol === k ? (naik ? " ▲" : " ▼") : " ⇅"))),
+    kolom.map(([k, l]) => el("th", { class: "urut", "aria-sort": kol === k ? (naik ? "ascending" : "descending") : "none",
+      onclick: () => { MK.urut = { kol: k, naik: kol === k ? !naik : true }; renderMK(); } }, l)),
     el("th", {}, "Komponen Penilaian"), el("th", { class: "num" }, "Bobot Penilaian"),
     el("th", {}, "Jenis Komponen"), el("th", { class: "num" }, "Bobot Jenis")));
   const badan = data.map((k) => {
@@ -84,13 +84,13 @@ function renderMK() {
       rs ? [el("td", { rowspan: rs }, kat ? kat.nama : el("span", { class: "muted" }, "belum ada komponen")),
             el("td", { rowspan: rs, class: "num" }, kat ? persen(kat.bobot) : "")] : [],
       el("td", {}, a ? a.nama : el("span", { class: "muted" }, kat ? "–" : "")),
-      el("td", { class: "num" }, a ? [a.bobot_jenis != null ? persen(a.bobot_jenis) : "–", " ", el("span", { class: "muted" }, `(${persen(a.bobot ?? kat?.bobot ?? 0)})`)] : ""))));
+      el("td", { class: "num" }, a ? [a.bobot_jenis != null ? persen(a.bobot_jenis) : el("span", { class: "muted" }, "–"), " ", el("span", { class: "muted" }, `(${persen(a.bobot ?? kat?.bobot ?? 0)})`)] : ""))));
   });
   $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 8, class: "muted mk" }, "Belum ada mata kuliah.")))]));
 }
 
 function isiBar(bar, n) {
-  bar.style.width = Math.min(n, 100) + "%";
+  bar.style.transform = `scaleX(${Math.min(n, 100) / 100})`;
   bar.className = hampir(n, 100) ? "pas" : n > 100 ? "lebih" : "";
 }
 function infoJenis() {
