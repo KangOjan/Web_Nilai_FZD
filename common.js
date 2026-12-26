@@ -53,7 +53,8 @@ function saringTanggal(awalan, render) {
 
 function loginKeEmail(u) {
   u = u.trim();
-  return /^\d+$/.test(u) ? `${u}@${CFG.EMAIL_DOMAIN}` : u;
+  if (/^\d+$/.test(u)) return `${u}@${CFG.EMAIL_DOMAIN}`; // NIM
+  return u.includes("@") ? u : `${u.toLowerCase()}@asdos.example.com`; // Kode Asdos, sama dengan email_asdos() di database
 }
 
 async function profilSaya() {

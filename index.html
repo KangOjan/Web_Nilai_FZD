@@ -4,24 +4,24 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nilai Mahasiswa</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261226g">
+<link rel="stylesheet" href="style.css?v=20261226h">
 </head>
 <body>
 <main class="center">
   <div class="card" id="form-login">
     <h2>Masuk</h2>
     <form id="login">
-      <label for="u">NIM (mahasiswa) atau email (admin)</label>
+      <label for="u">NIM (mahasiswa), Kode Asdos, atau email (admin)</label>
       <input id="u" autocomplete="username" required>
       <label for="p">Password</label>
       <input id="p" type="password" autocomplete="current-password" required>
-      <p class="muted" style="font-size:13px">Login pertama: password = 6 digit terakhir NIM.</p>
+      <p class="muted" style="font-size:13px">Login pertama: password = 6 digit terakhir NIM. Asdos: password awal dari dosen.</p>
       <button class="primary" style="width:100%">Masuk</button>
     </form>
   </div>
   <div class="card hidden" id="form-ganti">
     <h2>Ganti password</h2>
-    <p class="muted">Demi keamanan, buat password baru sebelum melihat nilai.</p>
+    <p class="muted">Demi keamanan, buat password baru sebelum melanjutkan.</p>
     <form id="ganti">
       <label for="p1">Password baru (min. 6 karakter)</label>
       <input id="p1" type="password" minlength="6" autocomplete="new-password" required>
@@ -30,10 +30,15 @@
       <button class="primary" style="width:100%;margin-top:12px">Simpan password</button>
     </form>
   </div>
+  <div class="card hidden" id="asdos-tunggu">
+    <h2>Halo, <span id="asdos-nama"></span></h2>
+    <p class="muted">Akun asdos kamu sudah aktif. Halaman input nilai untuk asdos masih disiapkan.</p>
+    <button onclick="keluar()">Keluar</button>
+  </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261226g"></script>
-<script src="common.js?v=20261226g"></script>
+<script src="config.js?v=20261226h"></script>
+<script src="common.js?v=20261226h"></script>
 <script>
 async function lanjut() {
   const p = await profilSaya();
@@ -41,6 +46,12 @@ async function lanjut() {
   if (p.wajib_ganti_password) {
     document.getElementById("form-login").classList.add("hidden");
     document.getElementById("form-ganti").classList.remove("hidden");
+    return;
+  }
+  if (p.role === "asdos") { // sementara, sampai halaman input nilai asdos ada
+    ["form-login", "form-ganti"].forEach((id) => document.getElementById(id).classList.add("hidden"));
+    document.getElementById("asdos-nama").textContent = p.nama;
+    document.getElementById("asdos-tunggu").classList.remove("hidden");
     return;
   }
   location.href = p.role === "admin" ? "admin.html" : "mahasiswa.html";
@@ -54,7 +65,7 @@ document.getElementById("login").addEventListener("submit", async (e) => {
     password: document.getElementById("p").value,
   });
   btn.disabled = false;
-  if (error) return toast("NIM/email atau password salah.", true);
+  if (error) return toast("Username atau password salah.", true);
   lanjut();
 });
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261226g">
+<link rel="stylesheet" href="style.css?v=20261226h">
 </head>
 <body>
 <div class="layout">
@@ -12,6 +12,7 @@
   <div class="merek">Admin Nilai</div>
   <button data-halaman="Halaman_Dashboard" aria-current="true">Dashboard</button>
   <button data-halaman="Halaman_Kelola_Mata_Kuliah">Kelola Mata Kuliah</button>
+  <button data-halaman="Halaman_Kelola_AsDos">Kelola AsDos</button>
   <button data-halaman="Halaman_Kelola_Mahasiswa">Kelola Mahasiswa</button>
   <button data-halaman="Halaman_Kelola_Pengguna">Kelola Pengguna</button>
   <button data-halaman="Halaman_Kelola_Semua">Kelola Semua</button>
@@ -109,6 +110,35 @@
     <div class="scroll"><table id="mk-tabel" class="kmk-tabel"></table></div>
     <p class="muted kecil panel-kaki">Bobot Jenis = persen dari bobot komponennya. Angka dalam kurung = sumbangannya ke nilai akhir.</p>
   </div>
+</div>
+
+<div id="Halaman_Kelola_AsDos" class="halaman hidden">
+  <div class="judul-hal">
+    <div><h2>Kelola AsDos</h2><p class="muted">Tugaskan asisten dosen ke mata kuliah. Asdos hanya bisa mengakses MK yang ditugaskan.</p></div>
+  </div>
+
+  <form id="ad-form" autocomplete="off">
+    <fieldset class="card">
+      <legend id="ad-legend">Tambah Asisten Dosen</legend>
+      <div class="g-asdos">
+        <label for="ad-kode">Kode Asdos</label><input id="ad-kode" name="kode" maxlength="20" autocapitalize="characters" placeholder="mis. ABC">
+        <label for="ad-nama">Nama</label><input id="ad-nama" name="nama">
+        <label for="ad-kelas">Kelas</label>
+        <div class="baris-kelas"><select id="ad-kelas" name="kelas"></select>
+        <div class="tombol-asdos">
+          <button type="button" id="ad-reset" class="hidden">Reset password</button>
+          <button type="button" id="ad-batal" class="hidden">Batal</button>
+          <button class="primary" id="ad-tambah">Tambah</button>
+          <button id="ad-ubah" disabled>Ubah</button>
+        </div></div>
+      </div>
+    </fieldset>
+  </form>
+
+  <fieldset class="card">
+    <legend>Data Asisten Dosen (<span id="ad-jml">0</span>)</legend>
+    <div class="scroll"><table id="ad-tabel"></table></div>
+  </fieldset>
 </div>
 
 <div id="Halaman_Kelola_Mahasiswa" class="halaman hidden">
@@ -249,10 +279,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261226g"></script>
-<script src="common.js?v=20261226g"></script>
-<script src="admin.js?v=20261226g"></script>
-<script src="kelola-mk.js?v=20261226g"></script>
-<script src="kelola-mahasiswa.js?v=20261226g"></script>
+<script src="config.js?v=20261226h"></script>
+<script src="common.js?v=20261226h"></script>
+<script src="admin.js?v=20261226h"></script>
+<script src="kelola-asdos.js?v=20261226h"></script>
+<script src="kelola-mk.js?v=20261226h"></script>
+<script src="kelola-mahasiswa.js?v=20261226h"></script>
 </body>
 </html>

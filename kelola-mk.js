@@ -3,7 +3,7 @@
 // Jenis Komponen = asesmen (bobot_jenis = % dari komponen; bobot = sumbangan ke nilai akhir).
 // Komponen tanpa jenis memakai satu asesmen "bawaan" bernama sama dengan komponennya,
 // supaya tetap bisa diisi nilai di Kelola Semua.
-const MK = { list: [], kategori: [], asesmen: [], jml: {}, aktif: null, kompSelesai: false, urut: { kol: "kode_mk", naik: true }, perluSQL: false };
+const MK = { list: [], kategori: [], asesmen: [], jml: {}, asdos: [], aktif: null, kompSelesai: false, urut: { kol: "kode_mk", naik: true }, perluSQL: false };
 const SQL_JENIS = "alter table public.asesmen add column if not exists bobot_jenis numeric(6,2) check (bobot_jenis is null or (bobot_jenis > 0 and bobot_jenis <= 100));";
 const nm = (k) => `${k.nama_mk}${k.kode_mk ? " (" + k.kode_mk + ")" : ""}${k.semester ? " – " + k.semester : ""}`;
 const pecahSemester = (s = "") => { const m = s.match(/^(\S+)\s+(Gasal|Genap)$/i); return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1).toLowerCase()] : [s, ""]; };
@@ -22,7 +22,7 @@ async function muatMK() {
     sb.from("kategori").select("*").order("urutan").order("nama"),
   ]);
   MK.list = cek(kel); MK.kategori = cek(kat); MK.asesmen = cek(ase).sort((a, b) => (a.urutan - b.urutan) || a.nama.localeCompare(b.nama, "id", { numeric: true }));
-  MK.jml = await jumlahMahasiswa();
+  [MK.jml, MK.asdos] = await Promise.all([jumlahMahasiswa(), ambilAsdos()]);
   if (MK.aktif && !MK.list.some((k) => k.id === MK.aktif)) kosongkanMK();
   renderMK();
 }
@@ -50,6 +50,8 @@ const komponenDari = (kelasId) => MK.kategori.filter((k) => k.kelas_id === kelas
 const totalKomponen = (kelasId) => komponenDari(kelasId).reduce((s, k) => s + Number(k.bobot), 0);
 const totalJenis = (katId) => jenisDari(katId).reduce((s, a) => s + Number(a.bobot_jenis ?? 0), 0);
 
+const asdosDari = (kelasId) => MK.asdos.filter((a) => a.kelas_id === kelasId).map((a) => a.nama);
+
 function renderMK() {
   // combobox
   const sel = $("mk-pilih"), lama = sel.value;
@@ -74,8 +76,8 @@ function renderMK() {
   infoJenis();
 
   // tabel
-  const kolom = [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester"], ["jml", "Jumlah Mahasiswa"]];
-  const nilaiKol = (k, kol) => kol === "tahun" ? pecahSemester(k.semester)[0] : kol === "periode" ? pecahSemester(k.semester)[1] : kol === "jml" ? MK.jml[k.id] || 0 : (k[kol] || "");
+  const kolom = [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester"], ["jml", "Jumlah Mahasiswa"], ["asdos", "Asisten Dosen"]];
+  const nilaiKol = (k, kol) => kol === "tahun" ? pecahSemester(k.semester)[0] : kol === "periode" ? pecahSemester(k.semester)[1] : kol === "jml" ? MK.jml[k.id] || 0 : kol === "asdos" ? asdosDari(k.id).join(", ") : (k[kol] || "");
   const { kol, naik } = MK.urut;
   // MK yang sedang diubah tetap tampil walau di luar rentang tanggal.
   const data = MK.list.filter((k) => k.id === MK.aktif || saringMK.cocok(k.created_at)).sort((a, b) => (naik ? 1 : -1) * String(nilaiKol(a, kol)).localeCompare(String(nilaiKol(b, kol)), "id", { numeric: true }));
@@ -95,13 +97,14 @@ function renderMK() {
     return el("tbody", { class: k.id === MK.aktif ? "aktif" : "" }, baris.map(([kat, rs, a], i) => el("tr", {},
       i === 0 ? [el("td", { rowspan: n, class: "mk tebal" }, k.kode_mk), el("td", { rowspan: n, class: "mk tebal" }, k.nama_mk),
                  el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "tahun")), el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "periode")),
-                 el("td", { rowspan: n, class: "mk num" }, nilaiKol(k, "jml"))] : [],
+                 el("td", { rowspan: n, class: "mk num" }, nilaiKol(k, "jml")),
+                 el("td", { rowspan: n, class: "mk" }, asdosDari(k.id).length ? asdosDari(k.id).map((a) => el("div", {}, a)) : el("span", { class: "muted" }, "–"))] : [],
       rs ? [el("td", { rowspan: rs }, kat ? kat.nama : el("span", { class: "muted" }, "–")),
             el("td", { rowspan: rs, class: "num" }, kat ? persen(kat.bobot) : "")] : [],
       el("td", {}, a ? a.nama : el("span", { class: "muted" }, kat ? "–" : "")),
       el("td", { class: "num" }, a ? [a.bobot_jenis != null ? persen(a.bobot_jenis) : el("span", { class: "muted" }, "–"), " ", el("span", { class: "muted" }, `(${persen(a.bobot ?? kat?.bobot ?? 0)})`)] : ""))));
   });
-  $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 9, class: "muted mk" }, MK.list.length ? saringMK.pesanKosong("mata kuliah") : "Belum ada mata kuliah.")))]));
+  $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 10, class: "muted mk" }, MK.list.length ? saringMK.pesanKosong("mata kuliah") : "Belum ada mata kuliah.")))]));
   $("mk-jml").textContent = data.length;
 }
 
@@ -139,7 +142,7 @@ $("mk-hapus").addEventListener("click", async () => {
   let jml;
   try { jml = (await jumlahMahasiswa())[k.id] || 0; } catch { return; } // hitung ulang, bisa berubah sejak halaman dibuka
   const ya = await popup("Hapus mata kuliah ini?",
-    `${nm(k)} akan dihapus beserta:\n• komponen penilaian dan jenisnya\n• data ${jml} mahasiswa yang terdaftar di MK ini\n• semua nilai mereka di MK ini\n\nData itu hilang dan tidak bisa dikembalikan. Akun login mahasiswa dan nilainya di MK lain tetap ada.`,
+    `${nm(k)} akan dihapus beserta:\n• komponen penilaian dan jenisnya\n• data ${jml} mahasiswa yang terdaftar di MK ini\n• semua nilai mereka di MK ini\n\nData itu hilang dan tidak bisa dikembalikan. Akun login mahasiswa dan asdos, serta nilai di MK lain, tetap ada.`,
     [{ label: "Tidak", nilai: false }, { label: "Ya, hapus", nilai: true, kelas: "bahaya" }]);
   if (!ya) return;
   const { error } = await sb.from("kelas").delete().eq("id", k.id);

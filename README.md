@@ -1,6 +1,6 @@
 # Web Nilai FZD
 
-Website untuk menampilkan nilai mahasiswa. Mahasiswa login dengan NIM, admin (dosen) login dengan email.
+Website untuk menampilkan nilai mahasiswa. Mahasiswa login dengan NIM, asisten dosen dengan Kode Asdos, admin (dosen) dengan email.
 
 - **Tampilan**: HTML + JavaScript statis, di-hosting di GitHub Pages (bisa dipindah ke Hostinger/hosting statis lain dengan mengunggah file yang sama).
 - **Data & login**: Supabase (database Postgres + Auth). Aturan Row Level Security memastikan mahasiswa hanya bisa membaca nilainya sendiri.

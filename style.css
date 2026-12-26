@@ -110,6 +110,7 @@ button.lebar{width:100%}
 .kmk-tabel td.tebal{font-weight:500}
 /* Kolom pendek seukuran isinya; sisa lebar untuk Nama MK dan nama komponen. */
 .kmk-tabel :is(.k-kode_mk,.k-tahun,.k-periode,.k-jml,th.num){width:1%}
+.kmk-tabel .k-asdos{width:14%}
 .kmk-tabel .k-nama_mk{width:30%;min-width:180px}
 .kmk-tabel .k-isi{width:18%}
 .kmk-tabel :is(.k-tahun,.k-jml,td.mk:nth-child(2)){white-space:normal}
@@ -209,3 +210,14 @@ fieldset.card>legend{padding:0 6px;font-weight:600;font-size:14px}
 #mhs-tabel td:last-child button+button{margin-left:8px}
 #mhs-tabel td:first-child{font-variant-numeric:tabular-nums;width:220px}
 @media (max-width:700px){.g-tambah{grid-template-columns:auto minmax(0,1fr)}.g-tambah button{grid-column:2;justify-self:start}}
+/* ---------- Kelola AsDos ---------- */
+.g-asdos{display:grid;grid-template-columns:auto minmax(120px,240px) auto minmax(0,1fr);gap:12px;align-items:center}
+.g-asdos label{margin:0}
+.g-asdos #ad-kode:not(:placeholder-shown){text-transform:uppercase}
+.baris-kelas{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:12px}
+.baris-kelas select{flex:1 1 260px;max-width:620px}
+.tombol-asdos{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#ad-tabel th:last-child,#ad-tabel td:last-child{width:1%}
+#ad-tabel td:last-child button+button{margin-left:8px}
+#ad-tabel tr.aktif td{background:var(--sky-soft)}
+@media (max-width:700px){.g-asdos{grid-template-columns:auto minmax(0,1fr)}.baris-kelas{grid-column:2}}
