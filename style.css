@@ -181,14 +181,14 @@ fieldset.card>legend{padding:0 6px;font-weight:600;font-size:14px}
 .g-impor{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
 .g-impor>div{flex:1 1 220px;min-width:0}
 .g-impor>div:first-child{flex:2 1 380px}
-#mhs-info,#mhs-info-kelas{margin:12px 0 0}
+#mhs-info{margin:12px 0 0}
 .g-tambah{display:grid;grid-template-columns:auto minmax(0,520px) auto;gap:12px;align-items:center;justify-content:start}
 .g-tambah label{margin:0}
 .g-tambah :is(#mhs-nim,#mhs-nama){grid-column:2/-1}
 .g-tambah #mhs-nim{max-width:240px}
 .g-tambah #mhs-nama{max-width:520px}
-.g-tambah-aksi{display:flex;gap:8px}
 #mhs-tabel th:last-child,#mhs-tabel td:last-child{width:1%}
 #mhs-tabel td:last-child button+button{margin-left:8px}
 #mhs-tabel td:first-child{font-variant-numeric:tabular-nums;width:220px}
-@media (max-width:700px){.g-tambah{grid-template-columns:auto minmax(0,1fr)}.g-tambah-aksi{grid-column:2}}
+#mhs-tabel td input{padding:6px 10px;min-width:140px}
+@media (max-width:700px){.g-tambah{grid-template-columns:auto minmax(0,1fr)}.g-tambah button{grid-column:2;justify-self:start}}

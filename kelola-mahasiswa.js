@@ -38,12 +38,31 @@ function renderMhs() {
   $("mhs-jml").textContent = MHS.list.length;
   $("mhs-tabel").replaceChildren(
     el("thead", {}, el("tr", {}, el("th", {}, "NIM"), el("th", {}, "Nama"), el("th", {}, "Aksi"))),
-    el("tbody", {}, MHS.list.length ? MHS.list.map((m) => el("tr", {},
+    el("tbody", {}, MHS.list.length ? MHS.list.map((m) => m.id === MHS.edit ? barisUbah(m) : el("tr", {},
       el("td", {}, m.nim), el("td", {}, m.nama),
       el("td", {},
-        el("button", { "aria-label": `Ubah ${m.nama}`, onclick: () => ubahMhs(m) }, "Ubah"),
+        el("button", { "aria-label": `Ubah ${m.nama}`, onclick: () => { MHS.edit = m.id; renderMhs(); $("mhs-ubah-nama").focus(); } }, "Ubah"),
         el("button", { class: "danger", "aria-label": `Hapus ${m.nama}`, onclick: () => hapusMhs(m) }, "Hapus"))))
       : el("tr", {}, el("td", { colspan: 3, class: "muted" }, "Belum ada mahasiswa."))));
+}
+
+function barisUbah(m) {
+  const nim = el("input", { value: m.nim, inputmode: "numeric", "aria-label": "NIM" });
+  const nama = el("input", { id: "mhs-ubah-nama", value: m.nama, "aria-label": "Nama" });
+  const batal = () => { MHS.edit = null; renderMhs(); };
+  const simpan = el("button", { class: "primary", onclick: async () => {
+    const data = periksaMhs(nim.value, nama.value); if (!data) return;
+    simpan.disabled = true;
+    const { error } = await sb.rpc("admin_ubah_mahasiswa", { p_mahasiswa: m.id, p_nim: data.nim, p_nama: data.nama });
+    simpan.disabled = false;
+    if (error) return gagalMhs("Gagal mengubah", error);
+    MHS.edit = null;
+    await segarkanMhs();
+    popup("Tersimpan", `Data ${data.nama} diperbarui.` + (data.nim !== m.nim ? ` Username login sekarang ${data.nim}.` : ""));
+  } }, "Simpan");
+  const tombol = (e) => { if (e.key === "Enter") { e.preventDefault(); simpan.click(); } else if (e.key === "Escape") batal(); };
+  nim.addEventListener("keydown", tombol); nama.addEventListener("keydown", tombol);
+  return el("tr", {}, el("td", {}, nim), el("td", {}, nama), el("td", {}, simpan, el("button", { onclick: batal }, "Batal")));
 }
 
 function periksaMhs(nim, nama) {
@@ -60,63 +79,26 @@ async function hapusMhs(m) {
   if (!ya) return;
   const { error } = await sb.rpc("admin_hapus_mahasiswa", { p_mahasiswa: m.id });
   if (error) return gagalMhs("Gagal menghapus", error);
-  if (MHS.edit?.id === m.id) selesaiUbahMhs();
   await segarkanMhs();
   popup("Berhasil", `${m.nama} berhasil dihapus.`);
 }
 
-// ---------- tambah / ubah satu (formnya sama; MHS.edit terisi = mode ubah) ----------
-async function ubahMhs(m) {
-  const { data, error } = await sb.from("peserta").select("kelas_id").eq("mahasiswa_id", m.id);
-  if (error) return gagalMhs("Gagal membuka data", error);
-  const ikut = MHS.kelas.filter((k) => data.some((p) => p.kelas_id === k.id));
-  MHS.edit = m;
-  const f = $("mhs-tambah");
-  f.nim.value = m.nim; f.nama.value = m.nama; f.kelas.value = ikut[0]?.id || "";
-  modeFormMhs();
-  $("mhs-info-kelas").textContent = (ikut.length ? `Terdaftar di: ${ikut.map(namaKelas).join("; ")}.` : "Belum masuk kelas mana pun.") +
-    " Memilih kelas lain akan menambahkan kelas itu, kelas lama dan nilainya tetap ada.";
-  f.scrollIntoView({ block: "center" }); f.nama.focus({ preventScroll: true });
-}
-
-function selesaiUbahMhs() { MHS.edit = null; $("mhs-tambah").reset(); modeFormMhs(); }
-$("mhs-batal").addEventListener("click", selesaiUbahMhs);
-
-function modeFormMhs() {
-  const ubah = !!MHS.edit;
-  $("mhs-mode").textContent = ubah ? "Ubah Mahasiswa" : "Tambah Mahasiswa";
-  $("mhs-simpan").textContent = ubah ? "Ubah" : "Tambah";
-  $("mhs-batal").classList.toggle("hidden", !ubah);
-  $("mhs-info-kelas").classList.toggle("hidden", !ubah);
-}
-
+// ---------- tambah satu ----------
 $("mhs-tambah").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const f = e.target, lama = MHS.edit, kelasId = f.kelas.value;
-  const data = periksaMhs(f.nim.value, f.nama.value); if (!data) return;
-  if (!lama && !kelasId) return popup("Pilih kelas dulu", MHS.kelas.length
+  const f = e.target, data = periksaMhs(f.nim.value, f.nama.value); if (!data) return;
+  const ada = MHS.list.find((m) => m.nim === data.nim);
+  if (ada) return popup("NIM sudah terdaftar", `NIM ${data.nim} sudah dipakai ${ada.nama}. Pakai tombol Ubah untuk mengganti namanya.`);
+  if (!f.kelas.value) return popup("Pilih kelas dulu", MHS.kelas.length
     ? "Pilih kelas untuk mahasiswa ini di kotak \"Pilih Kelas\"." : "Belum ada kelas. Buat dulu di menu Kelola Mata Kuliah.");
-  const ada = MHS.list.find((m) => m.nim === data.nim && m.id !== lama?.id);
-  if (ada) return popup("NIM sudah terdaftar", `NIM ${data.nim} sudah dipakai ${ada.nama}.` +
-    (lama ? "" : " Pakai tombol Ubah di Data Mahasiswa untuk mengganti data atau menambah kelasnya."));
-  const btn = $("mhs-simpan"), kunci = [btn, $("mhs-batal")];
-  kunci.forEach((b) => (b.disabled = true));
-  try {
-    if (lama) {
-      const { error } = await sb.rpc("admin_ubah_mahasiswa", { p_mahasiswa: lama.id, p_nim: data.nim, p_nama: data.nama });
-      if (error) return gagalMhs("Gagal mengubah", error);
-    }
-    // Membuat akun bila belum ada, lalu memasukkan ke kelas; keikutsertaan yang sudah ada tidak berubah.
-    if (kelasId) {
-      const { error } = await sb.rpc("admin_impor_peserta", { p_kelas: kelasId, p_rows: [data] });
-      if (error) return gagalMhs(lama ? "Data tersimpan, tapi gagal masuk kelas" : "Gagal menambah", error);
-    }
-  } finally { kunci.forEach((b) => (b.disabled = false)); }
-  const label = kelasId && f.kelas.selectedOptions[0].textContent;
-  selesaiUbahMhs();
+  const label = f.kelas.selectedOptions[0].textContent;
+  const btn = e.submitter; btn.disabled = true;
+  const { error } = await sb.rpc("admin_impor_peserta", { p_kelas: f.kelas.value, p_rows: [data] });
+  btn.disabled = false;
+  if (error) return gagalMhs("Gagal menambah", error);
+  f.reset();
   await segarkanMhs();
-  if (lama) popup("Tersimpan", `Data ${data.nama} diperbarui.` + (data.nim !== lama.nim ? ` Username login sekarang ${data.nim}.` : ""));
-  else popup("Berhasil", `${data.nama} ditambahkan ke ${label}. Password awal: ${data.nim.slice(-4)}.`);
+  popup("Berhasil", `${data.nama} ditambahkan ke ${label}. Password awal: ${data.nim.slice(-4)}.`);
 });
 
 // ---------- impor ----------
