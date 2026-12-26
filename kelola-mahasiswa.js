@@ -7,7 +7,7 @@ async function muatMhs() {
   const kelas = cek(await sb.from("kelas").select("*").order("semester", { ascending: false }).order("nama_mk").order("nama_kelas"));
   const list = [];
   for (let dari = 0; ; dari += 1000) { // Supabase membatasi 1000 baris per permintaan
-    const baris = cek(await sb.from("profiles").select("id,nim,nama,wajib_ganti_password").eq("role", "mahasiswa").not("nim", "is", null)
+    const baris = cek(await sb.from("profiles").select("id,nim,nama,wajib_ganti_password,created_at").eq("role", "mahasiswa").not("nim", "is", null)
       .order("nim").range(dari, dari + 999));
     list.push(...baris);
     if (baris.length < 1000) break;
@@ -36,16 +36,31 @@ function gagalMhs(judul, error) {
 }
 
 // ---------- tabel ----------
+// Tanggal WIB berbentuk YYYY-MM-DD, sama dengan isi input type="date", jadi bisa dibandingkan langsung.
+const tanggalWIB = (waktu) => new Date(waktu).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+
+function aturTanggal(dari, sampai) { $("mhs-dari").value = dari; $("mhs-sampai").value = sampai; renderMhs(); }
+const hariIniSaja = () => aturTanggal(tanggalWIB(Date.now()), tanggalWIB(Date.now()));
+$("mhs-hari-ini").addEventListener("click", hariIniSaja);
+$("mhs-semua").addEventListener("click", () => aturTanggal("", ""));
+$("mhs-dari").addEventListener("change", renderMhs);
+$("mhs-sampai").addEventListener("change", renderMhs);
+
 function renderMhs() {
-  $("mhs-jml").textContent = MHS.list.length;
+  const dari = $("mhs-dari").value, sampai = $("mhs-sampai").value; // kosong = tanpa batas
+  const list = MHS.list.filter((m) => { const t = tanggalWIB(m.created_at); return (!dari || t >= dari) && (!sampai || t <= sampai); });
+  const kosong = !MHS.list.length ? "Belum ada mahasiswa."
+    : dari && sampai && dari > sampai ? "Tanggal awal melewati tanggal akhir."
+    : "Tidak ada mahasiswa yang ditambahkan pada rentang tanggal ini.";
+  $("mhs-jml").textContent = list.length;
   $("mhs-tabel").replaceChildren(
     el("thead", {}, el("tr", {}, el("th", {}, "NIM"), el("th", {}, "Nama"), el("th", {}, "Aksi"))),
-    el("tbody", {}, MHS.list.length ? MHS.list.map((m) => el("tr", {},
+    el("tbody", {}, list.length ? list.map((m) => el("tr", {},
       el("td", {}, m.nim), el("td", {}, m.nama),
       el("td", {},
         el("button", { "aria-label": `Ubah ${m.nama}`, onclick: () => ubahMhs(m) }, "Ubah"),
         el("button", { class: "danger", "aria-label": `Hapus ${m.nama}`, onclick: () => hapusMhs(m) }, "Hapus"))))
-      : el("tr", {}, el("td", { colspan: 3, class: "muted" }, "Belum ada mahasiswa."))));
+      : el("tr", {}, el("td", { colspan: 3, class: "muted" }, kosong))));
 }
 
 // ---------- pop-up ubah ----------
@@ -129,7 +144,7 @@ $("mhs-tambah").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, data = periksaMhs(f.nim.value, f.nama.value); if (!data) return;
   const ada = MHS.list.find((m) => m.nim === data.nim);
-  if (ada) return popup("NIM sudah terdaftar", `NIM ${data.nim} sudah dipakai ${ada.nama}. Pakai tombol Ubah untuk mengganti namanya.`);
+  if (ada) return popup("NIM sudah terdaftar", `NIM ${data.nim} sudah dipakai ${ada.nama}. Untuk mengubah datanya, tekan "Semua tanggal" di Data Mahasiswa, lalu tombol Ubah.`);
   if (!f.kelas.value) return popup("Pilih kelas dulu", MHS.kelas.length
     ? "Pilih kelas untuk mahasiswa ini di kotak \"Pilih Kelas\"." : "Belum ada kelas. Buat dulu di menu Kelola Mata Kuliah.");
   const label = f.kelas.selectedOptions[0].textContent;
@@ -189,4 +204,4 @@ $("mhs-impor").addEventListener("submit", async (e) => {
 
 document.querySelector('#menu-admin [data-halaman="Halaman_Kelola_Mahasiswa"]').addEventListener("click", () => muatMhs().catch(() => {}));
 
-(async () => { await wajibLogin("admin"); await muatMhs(); })();
+(async () => { await wajibLogin("admin"); hariIniSaja(); await muatMhs(); })();

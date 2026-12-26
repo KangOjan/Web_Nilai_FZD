@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261226c">
+<link rel="stylesheet" href="style.css?v=20261226d">
 </head>
 <body>
 <div class="layout">
@@ -137,6 +137,12 @@
 
   <fieldset class="card">
     <legend>Data Mahasiswa (<span id="mhs-jml">0</span>)</legend>
+    <div class="g-saring">
+      <div><label for="mhs-dari">Ditambahkan dari tanggal</label><input id="mhs-dari" type="date"></div>
+      <div><label for="mhs-sampai">Sampai tanggal</label><input id="mhs-sampai" type="date"></div>
+      <button type="button" id="mhs-hari-ini">Hari ini</button>
+      <button type="button" id="mhs-semua">Semua tanggal</button>
+    </div>
     <div class="scroll"><table id="mhs-tabel"></table></div>
   </fieldset>
 </div>
@@ -237,10 +243,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261226c"></script>
-<script src="common.js?v=20261226c"></script>
-<script src="admin.js?v=20261226c"></script>
-<script src="kelola-mk.js?v=20261226c"></script>
-<script src="kelola-mahasiswa.js?v=20261226c"></script>
+<script src="config.js?v=20261226d"></script>
+<script src="common.js?v=20261226d"></script>
+<script src="admin.js?v=20261226d"></script>
+<script src="kelola-mk.js?v=20261226d"></script>
+<script src="kelola-mahasiswa.js?v=20261226d"></script>
 </body>
 </html>

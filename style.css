@@ -191,6 +191,9 @@ fieldset.card>legend{padding:0 6px;font-weight:600;font-size:14px}
 .g-tambah :is(#mhs-nim,#mhs-nama){grid-column:2/-1}
 .g-tambah #mhs-nim{max-width:240px}
 .g-tambah #mhs-nama{max-width:520px}
+.g-saring{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+.g-saring label{margin-top:0}
+.g-saring input{width:180px;height:41px}
 #mhs-tabel th:last-child,#mhs-tabel td:last-child{width:1%}
 #mhs-tabel td:last-child button+button{margin-left:8px}
 #mhs-tabel td:first-child{font-variant-numeric:tabular-nums;width:220px}
