@@ -32,6 +32,25 @@ function fmt(n) {
   return Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 });
 }
 
+// Tanggal WIB berbentuk YYYY-MM-DD, sama dengan isi input type="date", jadi bisa dibandingkan langsung.
+const tanggalWIB = (waktu) => new Date(waktu).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+
+// Filter rentang tanggal: input #<awalan>-dari / -sampai, tombol #<awalan>-hari-ini / -semua. Bawaan: hari ini.
+function saringTanggal(awalan, render) {
+  const [dari, sampai, hariIni, semua] = ["dari", "sampai", "hari-ini", "semua"].map((n) => document.getElementById(`${awalan}-${n}`));
+  const atur = (a, b) => { dari.value = a; sampai.value = b; };
+  const pilihHariIni = () => atur(tanggalWIB(Date.now()), tanggalWIB(Date.now()));
+  hariIni.addEventListener("click", () => { pilihHariIni(); render(); });
+  semua.addEventListener("click", () => { atur("", ""); render(); });
+  dari.addEventListener("change", render); sampai.addEventListener("change", render);
+  pilihHariIni();
+  return {
+    cocok: (waktu) => { const t = tanggalWIB(waktu); return (!dari.value || t >= dari.value) && (!sampai.value || t <= sampai.value); },
+    pesanKosong: (apa) => dari.value && sampai.value && dari.value > sampai.value ? "Tanggal awal melewati tanggal akhir."
+      : `Tidak ada ${apa} yang ditambahkan pada rentang tanggal ini.`,
+  };
+}
+
 function loginKeEmail(u) {
   u = u.trim();
   return /^\d+$/.test(u) ? `${u}@${CFG.EMAIL_DOMAIN}` : u;

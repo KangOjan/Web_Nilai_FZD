@@ -36,22 +36,11 @@ function gagalMhs(judul, error) {
 }
 
 // ---------- tabel ----------
-// Tanggal WIB berbentuk YYYY-MM-DD, sama dengan isi input type="date", jadi bisa dibandingkan langsung.
-const tanggalWIB = (waktu) => new Date(waktu).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-
-function aturTanggal(dari, sampai) { $("mhs-dari").value = dari; $("mhs-sampai").value = sampai; renderMhs(); }
-const hariIniSaja = () => aturTanggal(tanggalWIB(Date.now()), tanggalWIB(Date.now()));
-$("mhs-hari-ini").addEventListener("click", hariIniSaja);
-$("mhs-semua").addEventListener("click", () => aturTanggal("", ""));
-$("mhs-dari").addEventListener("change", renderMhs);
-$("mhs-sampai").addEventListener("change", renderMhs);
+const saringMhs = saringTanggal("mhs", () => renderMhs());
 
 function renderMhs() {
-  const dari = $("mhs-dari").value, sampai = $("mhs-sampai").value; // kosong = tanpa batas
-  const list = MHS.list.filter((m) => { const t = tanggalWIB(m.created_at); return (!dari || t >= dari) && (!sampai || t <= sampai); });
-  const kosong = !MHS.list.length ? "Belum ada mahasiswa."
-    : dari && sampai && dari > sampai ? "Tanggal awal melewati tanggal akhir."
-    : "Tidak ada mahasiswa yang ditambahkan pada rentang tanggal ini.";
+  const list = MHS.list.filter((m) => saringMhs.cocok(m.created_at));
+  const kosong = MHS.list.length ? saringMhs.pesanKosong("mahasiswa") : "Belum ada mahasiswa.";
   $("mhs-jml").textContent = list.length;
   $("mhs-tabel").replaceChildren(
     el("thead", {}, el("tr", {}, el("th", {}, "NIM"), el("th", {}, "Nama"), el("th", {}, "Aksi"))),
@@ -204,4 +193,4 @@ $("mhs-impor").addEventListener("submit", async (e) => {
 
 document.querySelector('#menu-admin [data-halaman="Halaman_Kelola_Mahasiswa"]').addEventListener("click", () => muatMhs().catch(() => {}));
 
-(async () => { await wajibLogin("admin"); hariIniSaja(); await muatMhs(); })();
+(async () => { await wajibLogin("admin"); await muatMhs(); })();

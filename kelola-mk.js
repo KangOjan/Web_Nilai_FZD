@@ -11,6 +11,8 @@ const persen = (n) => fmt(n) + "%";
 const hampir = (a, b) => Math.abs(a - b) < 0.05; // toleransi pembulatan, mis. 16.67 + 50 + 33.3
 const info = (judul, pesan) => popup(judul, pesan);
 
+const saringMK = saringTanggal("mk", () => renderMK());
+
 async function muatMK() {
   let ase = await sb.from("asesmen").select("id,kelas_id,kategori_id,nama,bobot,bobot_jenis,urutan");
   MK.perluSQL = !!ase.error && /bobot_jenis/.test(ase.error.message);
@@ -64,7 +66,8 @@ function renderMK() {
   const kolom = [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester"]];
   const nilaiKol = (k, kol) => kol === "tahun" ? pecahSemester(k.semester)[0] : kol === "periode" ? pecahSemester(k.semester)[1] : (k[kol] || "");
   const { kol, naik } = MK.urut;
-  const data = [...MK.list].sort((a, b) => (naik ? 1 : -1) * String(nilaiKol(a, kol)).localeCompare(String(nilaiKol(b, kol)), "id", { numeric: true }));
+  // MK yang sedang diubah tetap tampil walau di luar rentang tanggal.
+  const data = MK.list.filter((k) => k.id === MK.aktif || saringMK.cocok(k.created_at)).sort((a, b) => (naik ? 1 : -1) * String(nilaiKol(a, kol)).localeCompare(String(nilaiKol(b, kol)), "id", { numeric: true }));
   const thead = el("thead", {}, el("tr", {},
     kolom.map(([k, l]) => el("th", { class: "urut", "aria-sort": kol === k ? (naik ? "ascending" : "descending") : "none",
       onclick: () => { MK.urut = { kol: k, naik: kol === k ? !naik : true }; renderMK(); } }, l)),
@@ -86,7 +89,8 @@ function renderMK() {
       el("td", {}, a ? a.nama : el("span", { class: "muted" }, kat ? "–" : "")),
       el("td", { class: "num" }, a ? [a.bobot_jenis != null ? persen(a.bobot_jenis) : el("span", { class: "muted" }, "–"), " ", el("span", { class: "muted" }, `(${persen(a.bobot ?? kat?.bobot ?? 0)})`)] : ""))));
   });
-  $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 8, class: "muted mk" }, "Belum ada mata kuliah.")))]));
+  $("mk-tabel").replaceChildren(thead, ...(badan.length ? badan : [el("tbody", {}, el("tr", {}, el("td", { colspan: 8, class: "muted mk" }, MK.list.length ? saringMK.pesanKosong("mata kuliah") : "Belum ada mata kuliah.")))]));
+  $("mk-jml").textContent = data.length;
 }
 
 function isiBar(bar, n) {
