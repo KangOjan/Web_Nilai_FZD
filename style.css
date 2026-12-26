@@ -177,3 +177,16 @@ fieldset.card>legend{padding:0 6px;font-weight:600;font-size:14px}
 .mhs-kaki{display:flex;justify-content:space-between;align-items:center;gap:12px}
 @media (max-width:900px){.mhs-atas{grid-template-columns:1fr}.ringkas,.simulasi{grid-template-columns:1fr}
   .hasil{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px;flex-direction:row;flex-wrap:wrap}.hasil>div{flex:1}}
+/* ---------- Kelola Mahasiswa ---------- */
+.g-impor{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.g-impor>div{flex:1 1 220px;min-width:0}
+.g-impor>div:first-child{flex:2 1 380px}
+#mhs-info{margin:12px 0 0}
+.g-tambah{display:grid;grid-template-columns:auto minmax(0,520px) auto;gap:12px;align-items:center;justify-content:start}
+.g-tambah label{margin:0}
+.g-tambah #mhs-nim{max-width:240px;grid-column:2/-1}
+#mhs-tabel th:last-child,#mhs-tabel td:last-child{width:1%}
+#mhs-tabel td:last-child button+button{margin-left:8px}
+#mhs-tabel td:first-child{font-variant-numeric:tabular-nums;width:220px}
+#mhs-tabel td input{padding:6px 10px;min-width:140px}
+@media (max-width:700px){.g-tambah{grid-template-columns:auto minmax(0,1fr)}.g-tambah button{grid-column:2;justify-self:start}}

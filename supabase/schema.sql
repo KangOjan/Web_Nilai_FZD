@@ -348,3 +348,54 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.rata_kelas(uuid) from public, anon;
 grant execute on function public.rata_kelas(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Halaman Kelola Mahasiswa: ubah dan hapus mahasiswa beserta akun loginnya.
+-- ---------------------------------------------------------------------
+
+-- Ganti NIM juga mengganti username login. Password ikut 4 digit terakhir NIM baru
+-- hanya bila mahasiswa belum pernah membuat password sendiri.
+create or replace function public.admin_ubah_mahasiswa(p_mahasiswa uuid, p_nim text, p_nama text)
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
+declare
+  v public.profiles;
+  v_email text;
+begin
+  if not public.is_admin() then raise exception 'Hanya admin'; end if;
+  p_nim := trim(p_nim); p_nama := trim(p_nama);
+  if p_nim is null or p_nim !~ '^[0-9]{4,}$' then raise exception 'NIM tidak valid: %', p_nim; end if;
+  if coalesce(p_nama, '') = '' then raise exception 'Nama tidak boleh kosong'; end if;
+  select * into v from public.profiles where id = p_mahasiswa and role = 'mahasiswa';
+  if not found then raise exception 'Mahasiswa tidak ditemukan'; end if;
+
+  update public.profiles set nim = p_nim, nama = p_nama where id = p_mahasiswa;
+  if v.nim is distinct from p_nim then
+    v_email := public.email_mahasiswa(p_nim);
+    update auth.users set email = v_email, updated_at = now(),
+      raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('nim', p_nim, 'nama', p_nama),
+      encrypted_password = case when v.wajib_ganti_password
+        then crypt(right(p_nim, 4), gen_salt('bf')) else encrypted_password end
+      where id = p_mahasiswa;
+    update auth.identities set identity_data = identity_data || jsonb_build_object('email', v_email), updated_at = now()
+      where user_id = p_mahasiswa and provider = 'email';
+  end if;
+exception when unique_violation then
+  raise exception 'NIM % sudah dipakai mahasiswa lain', p_nim;
+end $$;
+
+-- Hapus akun login; profil, keikutsertaan kelas, dan nilainya ikut terhapus (cascade).
+create or replace function public.admin_hapus_mahasiswa(p_mahasiswa uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Hanya admin'; end if;
+  if not exists (select 1 from public.profiles where id = p_mahasiswa and role = 'mahasiswa') then
+    raise exception 'Mahasiswa tidak ditemukan';
+  end if;
+  delete from auth.users where id = p_mahasiswa;
+end $$;
+
+revoke all on function public.admin_ubah_mahasiswa(uuid, text, text) from public, anon;
+revoke all on function public.admin_hapus_mahasiswa(uuid) from public, anon;
+grant execute on function public.admin_ubah_mahasiswa(uuid, text, text) to authenticated;
+grant execute on function public.admin_hapus_mahasiswa(uuid) to authenticated;

@@ -105,7 +105,38 @@
 </div>
 
 <div id="Halaman_Kelola_Mahasiswa" class="halaman hidden">
-  <div class="card"><h2>Kelola Mahasiswa</h2><p class="muted">Halaman ini masih disiapkan. Untuk sekarang, kelola mahasiswa lewat menu <b>Kelola Semua</b> → tab Peserta.</p></div>
+  <div class="judul-hal">
+    <div><h2>Kelola Mahasiswa</h2><p class="muted">Impor, tambah, ubah, atau hapus data mahasiswa.</p></div>
+  </div>
+
+  <form id="mhs-impor" autocomplete="off">
+    <fieldset class="card">
+      <legend>Impor Data Mahasiswa</legend>
+      <div class="grid-isian g-impor">
+        <div><label for="mhs-file">Impor dari xlsx atau xls, terdiri dari kolom NIM dan Nama</label><input id="mhs-file" type="file" accept=".xlsx,.xls"></div>
+        <div id="mhs-sheet-kotak" class="hidden"><label for="mhs-sheet">Pilih Sheet</label><select id="mhs-sheet"></select></div>
+        <div><label for="mhs-kelas">Pilih Kelas</label><select id="mhs-kelas"></select></div>
+        <button class="primary" id="mhs-impor-btn">Impor</button>
+      </div>
+      <p id="mhs-info" class="muted kecil" role="status">Akun dibuat otomatis: username NIM, password awal 4 digit terakhir NIM.</p>
+    </fieldset>
+  </form>
+
+  <form id="mhs-tambah" autocomplete="off">
+    <fieldset class="card">
+      <legend>Tambah Mahasiswa</legend>
+      <div class="g-tambah">
+        <label for="mhs-nim">NIM</label><input id="mhs-nim" name="nim" inputmode="numeric" placeholder="mis. 103022500013">
+        <label for="mhs-nama">Nama</label><input id="mhs-nama" name="nama">
+        <button class="primary">Tambah</button>
+      </div>
+    </fieldset>
+  </form>
+
+  <fieldset class="card">
+    <legend>Data Mahasiswa (<span id="mhs-jml">0</span>)</legend>
+    <div class="scroll"><table id="mhs-tabel"></table></div>
+  </fieldset>
 </div>
 <div id="Halaman_Kelola_Pengguna" class="halaman hidden">
   <div class="card"><h2>Kelola Pengguna</h2><p class="muted">Halaman ini masih disiapkan.</p></div>
@@ -208,5 +239,6 @@
 <script src="common.js"></script>
 <script src="admin.js"></script>
 <script src="kelola-mk.js"></script>
+<script src="kelola-mahasiswa.js"></script>
 </body>
 </html>

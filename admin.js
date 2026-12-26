@@ -31,11 +31,12 @@ document.querySelectorAll(".tabs button").forEach((b) =>
 );
 
 // ---------- kelas ----------
+const namaKelas = (k) => `${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " (" + k.semester + ")" : ""}`;
 async function muatKelas(pilih) {
   S.kelasList = cek(await sb.from("kelas").select("*").order("semester", { ascending: false }).order("nama_mk").order("nama_kelas"));
   const sel = $("pilih-kelas");
   sel.replaceChildren(...S.kelasList.map((k) =>
-    el("option", { value: k.id }, `${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " (" + k.semester + ")" : ""}`)));
+    el("option", { value: k.id }, namaKelas(k))));
   if (!S.kelasList.length) sel.append(el("option", { value: "" }, "Belum ada kelas, tambahkan di bawah"));
   S.kelasId = pilih || localStorage.getItem("kelasId") || S.kelasList[0]?.id || null;
   if (!S.kelasList.some((k) => k.id === S.kelasId)) S.kelasId = S.kelasList[0]?.id || null;
@@ -257,23 +258,29 @@ $("file-excel").addEventListener("change", async (e) => {
 });
 $("sheet").addEventListener("change", bacaSheet);
 
-// Cari baris header yang berisi "NIM" dan "Nama", lalu ambil baris di bawahnya.
-function bacaSheet() {
-  S.impor = [];
-  const rows = XLSX.utils.sheet_to_json(workbook.Sheets[$("sheet").value], { header: 1, defval: null, raw: true });
+// Cari baris header yang berisi "NIM" dan "Nama", lalu ambil baris di bawahnya. null = kolomnya tidak ada.
+function mahasiswaDariSheet(sheet) {
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, raw: true });
   let h = -1, cNim = -1, cNama = -1;
   for (let i = 0; i < Math.min(rows.length, 20) && h < 0; i++) {
     const r = rows[i].map((c) => String(c ?? "").trim().toLowerCase());
     const a = r.findIndex((c) => c === "nim"), b = r.findIndex((c) => c.startsWith("nama"));
     if (a >= 0 && b >= 0) { h = i; cNim = a; cNama = b; }
   }
-  if (h < 0) { $("pratinjau").textContent = "Kolom NIM dan Nama tidak ditemukan di sheet ini."; $("impor").disabled = true; return; }
-  const lihat = new Set();
+  if (h < 0) return null;
+  const lihat = new Set(), hasil = [];
   for (const r of rows.slice(h + 1)) {
     const nim = String(r[cNim] ?? "").replace(/\.0+$/, "").replace(/\D/g, "");
     const nama = String(r[cNama] ?? "").trim();
-    if (nim.length >= 4 && !lihat.has(nim)) { lihat.add(nim); S.impor.push({ nim, nama }); }
+    if (nim.length >= 4 && !lihat.has(nim)) { lihat.add(nim); hasil.push({ nim, nama }); }
   }
+  return hasil;
+}
+
+function bacaSheet() {
+  const hasil = mahasiswaDariSheet(workbook.Sheets[$("sheet").value]);
+  S.impor = hasil || [];
+  if (!hasil) { $("pratinjau").textContent = "Kolom NIM dan Nama tidak ditemukan di sheet ini."; $("impor").disabled = true; return; }
   $("pratinjau").replaceChildren(
     `Ditemukan ${S.impor.length} mahasiswa. Contoh: `,
     S.impor.slice(0, 3).map((m) => `${m.nim} ${m.nama}`).join("; "), S.impor.length > 3 ? "; …" : "");
