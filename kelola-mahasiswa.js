@@ -1,11 +1,13 @@
 // Halaman Kelola Mahasiswa: impor dari Excel, tambah satu mahasiswa, ubah, hapus.
-const MHS = { list: [], kelas: [], buku: null, impor: [], edit: null };
+const MHS = { list: [], kelas: [], buku: null, impor: [] };
+
+const opsiKelas = () => MHS.kelas.map((k) => el("option", { value: k.id }, namaKelas(k)));
 
 async function muatMhs() {
   const kelas = cek(await sb.from("kelas").select("*").order("semester", { ascending: false }).order("nama_mk").order("nama_kelas"));
   const list = [];
   for (let dari = 0; ; dari += 1000) { // Supabase membatasi 1000 baris per permintaan
-    const baris = cek(await sb.from("profiles").select("id,nim,nama").eq("role", "mahasiswa").not("nim", "is", null)
+    const baris = cek(await sb.from("profiles").select("id,nim,nama,wajib_ganti_password").eq("role", "mahasiswa").not("nim", "is", null)
       .order("nim").range(dari, dari + 999));
     list.push(...baris);
     if (baris.length < 1000) break;
@@ -14,7 +16,7 @@ async function muatMhs() {
   for (const id of ["mhs-kelas", "mhs-kelas-satu"]) {
     const sel = $(id), lama = sel.value;
     sel.replaceChildren(el("option", { value: "" }, kelas.length ? "--- Pilih Kelas ---" : "Belum ada kelas"),
-      ...kelas.map((k) => el("option", { value: k.id }, namaKelas(k))));
+      ...opsiKelas());
     if (kelas.some((k) => k.id === lama)) sel.value = lama;
   }
   renderMhs();
@@ -38,31 +40,70 @@ function renderMhs() {
   $("mhs-jml").textContent = MHS.list.length;
   $("mhs-tabel").replaceChildren(
     el("thead", {}, el("tr", {}, el("th", {}, "NIM"), el("th", {}, "Nama"), el("th", {}, "Aksi"))),
-    el("tbody", {}, MHS.list.length ? MHS.list.map((m) => m.id === MHS.edit ? barisUbah(m) : el("tr", {},
+    el("tbody", {}, MHS.list.length ? MHS.list.map((m) => el("tr", {},
       el("td", {}, m.nim), el("td", {}, m.nama),
       el("td", {},
-        el("button", { "aria-label": `Ubah ${m.nama}`, onclick: () => { MHS.edit = m.id; renderMhs(); $("mhs-ubah-nama").focus(); } }, "Ubah"),
+        el("button", { "aria-label": `Ubah ${m.nama}`, onclick: () => ubahMhs(m) }, "Ubah"),
         el("button", { class: "danger", "aria-label": `Hapus ${m.nama}`, onclick: () => hapusMhs(m) }, "Hapus"))))
       : el("tr", {}, el("td", { colspan: 3, class: "muted" }, "Belum ada mahasiswa."))));
 }
 
-function barisUbah(m) {
-  const nim = el("input", { value: m.nim, inputmode: "numeric", "aria-label": "NIM" });
-  const nama = el("input", { id: "mhs-ubah-nama", value: m.nama, "aria-label": "Nama" });
-  const batal = () => { MHS.edit = null; renderMhs(); };
-  const simpan = el("button", { class: "primary", onclick: async () => {
-    const data = periksaMhs(nim.value, nama.value); if (!data) return;
-    simpan.disabled = true;
-    const { error } = await sb.rpc("admin_ubah_mahasiswa", { p_mahasiswa: m.id, p_nim: data.nim, p_nama: data.nama });
-    simpan.disabled = false;
-    if (error) return gagalMhs("Gagal mengubah", error);
-    MHS.edit = null;
-    await segarkanMhs();
-    popup("Tersimpan", `Data ${data.nama} diperbarui.` + (data.nim !== m.nim ? ` Username login sekarang ${data.nim}.` : ""));
-  } }, "Simpan");
-  const tombol = (e) => { if (e.key === "Enter") { e.preventDefault(); simpan.click(); } else if (e.key === "Escape") batal(); };
-  nim.addEventListener("keydown", tombol); nama.addEventListener("keydown", tombol);
-  return el("tr", {}, el("td", {}, nim), el("td", {}, nama), el("td", {}, simpan, el("button", { onclick: batal }, "Batal")));
+// ---------- pop-up ubah ----------
+async function ubahMhs(m) {
+  const { data, error } = await sb.from("peserta").select("kelas_id").eq("mahasiswa_id", m.id);
+  if (error) return gagalMhs("Gagal membuka data", error);
+  if (document.querySelector(".modal-latar")) return; // tombol terklik dua kali
+  const ikut = MHS.kelas.map((k) => k.id).filter((id) => data.some((p) => p.kelas_id === id));
+  const nim = el("input", { id: "ubah-nim", value: m.nim, inputmode: "numeric" });
+  const nama = el("input", { id: "ubah-nama", value: m.nama });
+  // Satu kotak per kelas yang diikuti, supaya jelas kelas mana yang dipindah.
+  const kelas = (ikut.length ? ikut : [""]).map((id, i) => {
+    const sel = el("select", { id: "ubah-kelas-" + i }, id ? null : el("option", { value: "" }, "--- Pilih Kelas ---"), opsiKelas());
+    sel.value = id;
+    return sel;
+  });
+  const simpan = el("button", { class: "primary" }, "Ubah"), batal = el("button", { type: "button", onclick: () => tutup() }, "Batal");
+  const latar = el("div", { class: "modal-latar" }, el("form", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": "Ubah Mahasiswa", autocomplete: "off",
+    onsubmit: async (e) => {
+      e.preventDefault();
+      simpan.disabled = batal.disabled = true;
+      try { await simpanUbahMhs(m, ikut, nim.value, nama.value, kelas.map((s) => s.value).filter(Boolean), tutup); }
+      finally { simpan.disabled = batal.disabled = false; }
+    } },
+    el("h3", {}, "Ubah Mahasiswa"),
+    el("label", { for: "ubah-nim" }, "NIM"), nim,
+    el("label", { for: "ubah-nama" }, "Nama"), nama,
+    kelas.flatMap((sel, i) => [el("label", { for: sel.id }, kelas.length > 1 ? `Kelas ${i + 1}` : "Kelas"), sel]),
+    el("div", { class: "tombol" }, batal, simpan)));
+  const esc = (e) => { if (e.key === "Escape" && !simpan.disabled && !latar.nextElementSibling?.matches(".modal-latar")) tutup(); };
+  function tutup() { latar.remove(); document.removeEventListener("keydown", esc); }
+  document.addEventListener("keydown", esc);
+  document.body.append(latar);
+  nama.focus();
+}
+
+async function simpanUbahMhs(m, ikut, nim, nama, pilih, tutup) {
+  const data = periksaMhs(nim, nama); if (!data) return;
+  const ada = MHS.list.find((x) => x.nim === data.nim && x.id !== m.id);
+  if (ada) return popup("NIM sudah terdaftar", `NIM ${data.nim} sudah dipakai ${ada.nama}.`);
+  if (new Set(pilih).size !== pilih.length) return popup("Kelas dobel", "Kelas yang sama dipilih lebih dari sekali.");
+  const masuk = pilih.filter((id) => !ikut.includes(id)), keluar = ikut.filter((id) => !pilih.includes(id));
+  const sebut = (ids) => ids.map((id) => namaKelas(MHS.kelas.find((k) => k.id === id))).join("; ");
+  if (keluar.length && !(await popup("Pindah kelas?",
+    `${data.nama} dipindah dari ${sebut(keluar)} ke ${sebut(masuk)}.\n\nNilai di kelas lama tidak ikut pindah dan tidak tampil lagi. Nilai itu tetap tersimpan, dan muncul lagi kalau mahasiswa ini dikembalikan ke kelas lamanya.`,
+    [{ label: "Tidak", nilai: false }, { label: "Pindahkan", nilai: true, kelas: "primary" }]))) return;
+
+  const { error } = await sb.rpc("admin_ubah_mahasiswa", { p_mahasiswa: m.id, p_nim: data.nim, p_nama: data.nama });
+  if (error) return gagalMhs("Gagal mengubah", error);
+  // Masukkan ke kelas baru dulu, baru keluarkan dari yang lama, supaya tidak sempat tanpa kelas bila gagal di tengah.
+  let galat = null;
+  if (masuk.length) ({ error: galat } = await sb.from("peserta").upsert(masuk.map((kelas_id) => ({ kelas_id, mahasiswa_id: m.id })), { ignoreDuplicates: true }));
+  if (!galat && keluar.length) ({ error: galat } = await sb.from("peserta").delete().eq("mahasiswa_id", m.id).in("kelas_id", keluar));
+  await segarkanMhs();
+  if (galat) return popup("Kelas belum berubah", `NIM dan nama sudah tersimpan, tapi kelasnya gagal diubah: ${galat.message}\nTekan Ubah sekali lagi.`);
+  tutup();
+  popup("Berhasil", `Data ${data.nama} diperbarui.` + (data.nim === m.nim ? "" :
+    `\nUsername login sekarang ${data.nim}. ` + (m.wajib_ganti_password ? `Password awal: ${data.nim.slice(-4)}.` : "Password tetap yang dibuat mahasiswa sendiri.")));
 }
 
 function periksaMhs(nim, nama) {

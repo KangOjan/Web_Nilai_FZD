@@ -113,6 +113,7 @@ button.lebar{width:100%}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .modal h3{margin:0 0 8px;font-size:17px}
 .modal p{margin:0 0 16px;white-space:pre-line}
+form.modal .tombol{margin-top:20px}
 .modal .tombol{display:flex;gap:8px;justify-content:flex-end}
 button.bahaya{background:var(--err);color:#fff;border-color:var(--err)}
 /* ---------- Halaman mahasiswa ---------- */
@@ -190,5 +191,4 @@ fieldset.card>legend{padding:0 6px;font-weight:600;font-size:14px}
 #mhs-tabel th:last-child,#mhs-tabel td:last-child{width:1%}
 #mhs-tabel td:last-child button+button{margin-left:8px}
 #mhs-tabel td:first-child{font-variant-numeric:tabular-nums;width:220px}
-#mhs-tabel td input{padding:6px 10px;min-width:140px}
 @media (max-width:700px){.g-tambah{grid-template-columns:auto minmax(0,1fr)}.g-tambah button{grid-column:2;justify-self:start}}
