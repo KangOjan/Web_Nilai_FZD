@@ -272,7 +272,7 @@ function mahasiswaDariSheet(sheet) {
   for (const r of rows.slice(h + 1)) {
     const nim = String(r[cNim] ?? "").replace(/\.0+$/, "").replace(/\D/g, "");
     const nama = String(r[cNama] ?? "").trim();
-    if (nim.length >= 4 && !lihat.has(nim)) { lihat.add(nim); hasil.push({ nim, nama }); }
+    if (nim.length >= 6 && !lihat.has(nim)) { lihat.add(nim); hasil.push({ nim, nama }); }
   }
   return hasil;
 }
@@ -304,11 +304,11 @@ $("form-manual").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!S.kelasId) return toast("Pilih kelas dulu.", true);
   const nim = e.target.nim.value.replace(/\D/g, ""), nama = e.target.nama.value.trim();
-  if (nim.length < 4) return toast("NIM tidak valid.", true);
+  if (nim.length < 6) return toast("NIM tidak valid.", true);
   const btn = e.submitter; btn.disabled = true;
   try {
     cek(await sb.rpc("admin_impor_peserta", { p_kelas: S.kelasId, p_rows: [{ nim, nama }] }));
-    toast(`${nama} ditambahkan. Password awal: ${nim.slice(-4)}`);
+    toast(`${nama} ditambahkan. Password awal: ${nim.slice(-6)}`);
     e.target.reset();
   } finally { btn.disabled = false; }
   await muatIsiKelas();
@@ -320,7 +320,7 @@ function renderPeserta() {
     el("thead", {}, el("tr", {}, el("th", {}, "NIM"), el("th", {}, "Nama"), el("th", {}, ""))),
     el("tbody", {}, S.peserta.map((m) => el("tr", {}, el("td", {}, m.nim), el("td", {}, m.nama), el("td", {},
       el("button", { onclick: async () => {
-        if (!confirm(`Reset password ${m.nama} ke 4 digit terakhir NIM (${(m.nim || "").slice(-4)})?`)) return;
+        if (!confirm(`Reset password ${m.nama} ke 6 digit terakhir NIM (${(m.nim || "").slice(-6)})?`)) return;
         cek(await sb.rpc("admin_reset_password", { p_mahasiswa: m.id })); toast("Password direset.");
       } }, "Reset password"), " ",
       el("button", { class: "danger", onclick: async () => {

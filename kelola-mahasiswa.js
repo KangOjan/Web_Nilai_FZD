@@ -103,13 +103,13 @@ async function simpanUbahMhs(m, ikut, nim, nama, pilih, tutup) {
   if (galat) return popup("Kelas belum berubah", `NIM dan nama sudah tersimpan, tapi kelasnya gagal diubah: ${galat.message}\nTekan Ubah sekali lagi.`);
   tutup();
   popup("Berhasil", `Data ${data.nama} diperbarui.` + (data.nim === m.nim ? "" :
-    `\nUsername login sekarang ${data.nim}. ` + (m.wajib_ganti_password ? `Password awal: ${data.nim.slice(-4)}.` : "Password tetap yang dibuat mahasiswa sendiri.")));
+    `\nUsername login sekarang ${data.nim}. ` + (m.wajib_ganti_password ? `Password awal: ${data.nim.slice(-6)}.` : "Password tetap yang dibuat mahasiswa sendiri.")));
 }
 
 function periksaMhs(nim, nama) {
   nim = nim.trim(); nama = nama.trim();
   if (!nim || !nama) { popup("Isian belum lengkap", "Isi NIM dan Nama dulu."); return null; }
-  if (!/^\d{4,}$/.test(nim)) { popup("NIM tidak sesuai", "NIM hanya boleh berisi angka, minimal 4 digit."); return null; }
+  if (!/^\d{6,}$/.test(nim)) { popup("NIM tidak sesuai", "NIM hanya boleh berisi angka, minimal 6 digit."); return null; }
   return { nim, nama };
 }
 
@@ -139,7 +139,7 @@ $("mhs-tambah").addEventListener("submit", async (e) => {
   if (error) return gagalMhs("Gagal menambah", error);
   f.reset();
   await segarkanMhs();
-  popup("Berhasil", `${data.nama} ditambahkan ke ${label}. Password awal: ${data.nim.slice(-4)}.`);
+  popup("Berhasil", `${data.nama} ditambahkan ke ${label}. Password awal: ${data.nim.slice(-6)}.`);
 });
 
 // ---------- impor ----------

@@ -221,7 +221,7 @@ create policy indeks_admin on public.indeks_rentang for all to authenticated
 -- Fungsi untuk admin (dipanggil dari halaman admin)
 -- ---------------------------------------------------------------------
 
--- Buat akun mahasiswa (username NIM, password 4 digit terakhir NIM) bila
+-- Buat akun mahasiswa (username NIM, password 6 digit terakhir NIM) bila
 -- belum ada, perbarui namanya, lalu kembalikan id-nya.
 create or replace function public.admin_buat_mahasiswa(p_nim text, p_nama text)
 returns uuid language plpgsql security definer
@@ -232,7 +232,7 @@ declare
 begin
   if not public.is_admin() then raise exception 'Hanya admin'; end if;
   p_nim := trim(p_nim);
-  if p_nim !~ '^[0-9]{4,}$' then raise exception 'NIM tidak valid: %', p_nim; end if;
+  if p_nim !~ '^[0-9]{6,}$' then raise exception 'NIM tidak valid: %', p_nim; end if;
 
   select id into v_id from public.profiles where nim = p_nim;
   if v_id is not null then
@@ -252,7 +252,7 @@ begin
       email_change_token_current
     ) values (
       '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-      v_email, crypt(right(p_nim, 4), gen_salt('bf')), now(),
+      v_email, crypt(right(p_nim, 6), gen_salt('bf')), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('nim', p_nim, 'nama', p_nama), now(), now(),
       '', '', '', '', ''
@@ -289,7 +289,7 @@ begin
   return v_n;
 end $$;
 
--- Kembalikan password mahasiswa ke 4 digit terakhir NIM.
+-- Kembalikan password mahasiswa ke 6 digit terakhir NIM.
 create or replace function public.admin_reset_password(p_mahasiswa uuid)
 returns void language plpgsql security definer
 set search_path = public, extensions as $$
@@ -298,7 +298,7 @@ begin
   if not public.is_admin() then raise exception 'Hanya admin'; end if;
   select nim into v_nim from public.profiles where id = p_mahasiswa;
   if v_nim is null then raise exception 'Mahasiswa tidak ditemukan'; end if;
-  update auth.users set encrypted_password = crypt(right(v_nim, 4), gen_salt('bf')),
+  update auth.users set encrypted_password = crypt(right(v_nim, 6), gen_salt('bf')),
     updated_at = now() where id = p_mahasiswa;
   update public.profiles set wajib_ganti_password = true where id = p_mahasiswa;
 end $$;
@@ -353,7 +353,7 @@ grant execute on function public.rata_kelas(uuid) to authenticated;
 -- Halaman Kelola Mahasiswa: ubah dan hapus mahasiswa beserta akun loginnya.
 -- ---------------------------------------------------------------------
 
--- Ganti NIM juga mengganti username login. Password ikut 4 digit terakhir NIM baru
+-- Ganti NIM juga mengganti username login. Password ikut 6 digit terakhir NIM baru
 -- hanya bila mahasiswa belum pernah membuat password sendiri.
 create or replace function public.admin_ubah_mahasiswa(p_mahasiswa uuid, p_nim text, p_nama text)
 returns void language plpgsql security definer
@@ -364,7 +364,7 @@ declare
 begin
   if not public.is_admin() then raise exception 'Hanya admin'; end if;
   p_nim := trim(p_nim); p_nama := trim(p_nama);
-  if p_nim is null or p_nim !~ '^[0-9]{4,}$' then raise exception 'NIM tidak valid: %', p_nim; end if;
+  if p_nim is null or p_nim !~ '^[0-9]{6,}$' then raise exception 'NIM tidak valid: %', p_nim; end if;
   if coalesce(p_nama, '') = '' then raise exception 'Nama tidak boleh kosong'; end if;
   select * into v from public.profiles where id = p_mahasiswa and role = 'mahasiswa';
   if not found then raise exception 'Mahasiswa tidak ditemukan'; end if;
@@ -375,7 +375,7 @@ begin
     update auth.users set email = v_email, updated_at = now(),
       raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('nim', p_nim, 'nama', p_nama),
       encrypted_password = case when v.wajib_ganti_password
-        then crypt(right(p_nim, 4), gen_salt('bf')) else encrypted_password end
+        then crypt(right(p_nim, 6), gen_salt('bf')) else encrypted_password end
       where id = p_mahasiswa;
     update auth.identities set identity_data = identity_data || jsonb_build_object('email', v_email), updated_at = now()
       where user_id = p_mahasiswa and provider = 'email';

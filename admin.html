@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261226b">
+<link rel="stylesheet" href="style.css?v=20261226c">
 </head>
 <body>
 <div class="layout">
@@ -119,7 +119,7 @@
         <div><label for="mhs-kelas">Pilih Kelas</label><select id="mhs-kelas"></select></div>
         <button class="primary" id="mhs-impor-btn">Impor</button>
       </div>
-      <p id="mhs-info" class="muted kecil" role="status">Akun dibuat otomatis: username NIM, password awal 4 digit terakhir NIM.</p>
+      <p id="mhs-info" class="muted kecil" role="status">Akun dibuat otomatis: username NIM, password awal 6 digit terakhir NIM.</p>
     </fieldset>
   </form>
 
@@ -206,7 +206,7 @@
   <!-- PESERTA -->
   <section id="tab-peserta" class="card hidden">
     <h2>Impor mahasiswa dari Excel</h2>
-    <p class="muted">File harus punya kolom <b>NIM</b> dan <b>Nama</b>. Akun dibuat otomatis: username NIM, password awal 4 digit terakhir NIM.</p>
+    <p class="muted">File harus punya kolom <b>NIM</b> dan <b>Nama</b>. Akun dibuat otomatis: username NIM, password awal 6 digit terakhir NIM.</p>
     <div class="row">
       <div><label for="file-excel">File Excel (.xlsx / .xls / .csv)</label><input id="file-excel" type="file" accept=".xlsx,.xls,.csv"></div>
       <div><label for="sheet">Sheet</label><select id="sheet"></select></div>
@@ -214,9 +214,9 @@
     <p id="pratinjau" class="muted"></p>
     <button class="primary" id="impor" disabled>Impor ke kelas ini</button>
     <h2 style="margin-top:24px">Tambah mahasiswa manual</h2>
-    <p class="muted">Untuk mahasiswa yang baru bergabung. Password awal = 4 digit terakhir NIM.</p>
+    <p class="muted">Untuk mahasiswa yang baru bergabung. Password awal = 6 digit terakhir NIM.</p>
     <form id="form-manual" class="row">
-      <div><label>NIM</label><input name="nim" inputmode="numeric" pattern="[0-9]{4,}" required placeholder="mis. 103022500013"></div>
+      <div><label>NIM</label><input name="nim" inputmode="numeric" pattern="[0-9]{6,}" required placeholder="mis. 103022500013"></div>
       <div><label>Nama</label><input name="nama" required></div>
       <button class="primary">Tambah ke kelas ini</button>
     </form>
@@ -237,10 +237,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261226b"></script>
-<script src="common.js?v=20261226b"></script>
-<script src="admin.js?v=20261226b"></script>
-<script src="kelola-mk.js?v=20261226b"></script>
-<script src="kelola-mahasiswa.js?v=20261226b"></script>
+<script src="config.js?v=20261226c"></script>
+<script src="common.js?v=20261226c"></script>
+<script src="admin.js?v=20261226c"></script>
+<script src="kelola-mk.js?v=20261226c"></script>
+<script src="kelola-mahasiswa.js?v=20261226c"></script>
 </body>
 </html>

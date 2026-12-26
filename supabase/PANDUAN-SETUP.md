@@ -35,7 +35,7 @@ Dua nilai ini memang aman ditaruh di website; keamanan data dijaga aturan RLS di
 **Jangan** kirim `service_role` / secret key ke siapa pun.
 
 ## Catatan cara kerja
-- Mahasiswa login dengan **NIM** dan password awal **4 digit terakhir NIM**, lalu wajib ganti password (minimal 6 karakter) saat login pertama.
-- Lupa password? Admin bisa reset ke 4 digit terakhir NIM dari halaman admin.
+- Mahasiswa login dengan **NIM** dan password awal **6 digit terakhir NIM**, lalu wajib ganti password (minimal 6 karakter) saat login pertama.
+- Lupa password? Admin bisa reset ke 6 digit terakhir NIM dari halaman admin.
 - Nilai akhir = jumlah (nilai asesmen × bobot asesmen). Bobot diatur per kategori (misal tiap Kuis 5%) dan bisa diganti khusus untuk asesmen tertentu.
 - Rentang indeks (sama untuk semua MK): A ≥ 80, AB ≥ 70, B ≥ 65, BC ≥ 60, C ≥ 50, D ≥ 40, E < 40. Bisa diubah nanti dari halaman admin.
