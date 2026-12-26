@@ -42,7 +42,7 @@ td input.skor.changed{border-color:var(--acc);background:var(--chip)}
 .hidden{display:none!important}
 .sticky-col{position:sticky;left:0;background:var(--card)}
 .layout{display:flex;min-height:100vh;background:linear-gradient(to right,var(--card) 0 240px,var(--line) 240px 241px,transparent 241px)}
-.layout>main{flex:1;min-width:0;margin:0 auto}
+.layout>main{flex:1;min-width:0;max-width:none;margin:0}
 .sidebar{flex:0 0 240px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;padding:16px 12px}
 .merek{font-weight:600;font-size:15px;padding:4px 12px 20px}
 .merek::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink);margin-right:8px;vertical-align:1px}
@@ -108,6 +108,9 @@ button.lebar{width:100%}
 .kmk-tabel tbody:last-child tr:last-child td,.kmk-tabel tbody:last-child td.mk{border-bottom:0}
 .kmk-tabel tbody.aktif td{background:var(--sky-soft)}
 .kmk-tabel td.tebal{font-weight:500}
+/* Mulai layar laptop 13 inci teks boleh turun baris supaya semua kolom muat; di bawah itu tabel digeser. */
+@media (min-width:1200px){.kmk-tabel :is(th:not(.urut),td:not(.mk,.num),td.mk:nth-child(2)){white-space:normal}
+  .kmk-tabel th{vertical-align:bottom}.kmk-tabel :is(th,td){padding-left:10px;padding-right:10px}}
 @media (max-width:1250px){.seksi{grid-template-columns:1fr;gap:12px}.seksi-kiri p{margin-bottom:0}
   .g-mk{grid-template-columns:1fr 1fr}.g-mk>div:nth-child(2){grid-column:1/-1;order:-1}
   .g-jenis{grid-template-columns:1fr 110px 100px}.g-jenis>div:first-child{grid-column:1/-1}

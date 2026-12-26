@@ -84,7 +84,7 @@ function renderMK() {
     return el("tbody", { class: k.id === MK.aktif ? "aktif" : "" }, baris.map(([kat, rs, a], i) => el("tr", {},
       i === 0 ? [el("td", { rowspan: n, class: "mk tebal" }, k.kode_mk), el("td", { rowspan: n, class: "mk tebal" }, k.nama_mk),
                  el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "tahun")), el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "periode"))] : [],
-      rs ? [el("td", { rowspan: rs }, kat ? kat.nama : el("span", { class: "muted" }, "belum ada komponen")),
+      rs ? [el("td", { rowspan: rs }, kat ? kat.nama : el("span", { class: "muted" }, "–")),
             el("td", { rowspan: rs, class: "num" }, kat ? persen(kat.bobot) : "")] : [],
       el("td", {}, a ? a.nama : el("span", { class: "muted" }, kat ? "–" : "")),
       el("td", { class: "num" }, a ? [a.bobot_jenis != null ? persen(a.bobot_jenis) : el("span", { class: "muted" }, "–"), " ", el("span", { class: "muted" }, `(${persen(a.bobot ?? kat?.bobot ?? 0)})`)] : ""))));
