@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261227a">
+<link rel="stylesheet" href="style.css?v=20261227b">
 </head>
 <body>
 <div class="layout">
@@ -132,13 +132,19 @@
 
   <fieldset class="card">
     <legend>Data Asisten Dosen (<span id="ad-jml">0</span>)</legend>
+    <div class="g-saring">
+      <div><label for="ad-dari">Ditambahkan dari tanggal</label><input id="ad-dari" type="date"></div>
+      <div><label for="ad-sampai">Sampai tanggal</label><input id="ad-sampai" type="date"></div>
+      <button type="button" id="ad-hari-ini">Hari ini</button>
+      <button type="button" id="ad-semua">Semua tanggal</button>
+    </div>
     <div class="scroll"><table id="ad-tabel"></table></div>
   </fieldset>
 </div>
 
 <div id="Halaman_Kelola_Mahasiswa" class="halaman hidden">
   <div class="judul-hal">
-    <div><h2>Kelola Mahasiswa</h2><p class="muted">Impor, tambah, ubah, atau hapus data mahasiswa.</p></div>
+    <div><h2>Kelola Mahasiswa</h2><p class="muted">Impor, tambah, ubah, hapus, atau reset password mahasiswa.</p></div>
   </div>
 
   <form id="mhs-impor" autocomplete="off">
@@ -274,11 +280,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261227a"></script>
-<script src="common.js?v=20261227a"></script>
-<script src="admin.js?v=20261227a"></script>
-<script src="kelola-asdos.js?v=20261227a"></script>
-<script src="kelola-mk.js?v=20261227a"></script>
-<script src="kelola-mahasiswa.js?v=20261227a"></script>
+<script src="config.js?v=20261227b"></script>
+<script src="common.js?v=20261227b"></script>
+<script src="admin.js?v=20261227b"></script>
+<script src="kelola-asdos.js?v=20261227b"></script>
+<script src="kelola-mk.js?v=20261227b"></script>
+<script src="kelola-mahasiswa.js?v=20261227b"></script>
 </body>
 </html>

@@ -98,3 +98,36 @@ function popup(judul, pesan, tombol = [{ label: "OK", nilai: true, kelas: "prima
     latar.querySelector(".tombol button:last-child").focus();
   });
 }
+
+// Pop-up berisi form. simpan(tutup) dipanggil saat form dikirim; pop-up tetap terbuka sampai tutup() dipanggil.
+function popupForm(judul, tombol, isi, simpan) {
+  if (document.querySelector(".modal-latar")) return; // tombol terklik dua kali
+  const kirim = el("button", { class: "primary" }, tombol), batal = el("button", { type: "button", onclick: () => tutup() }, "Batal");
+  const latar = el("div", { class: "modal-latar" }, el("form", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": judul, autocomplete: "off",
+    onsubmit: async (e) => {
+      e.preventDefault();
+      kirim.disabled = batal.disabled = true;
+      try { await simpan(tutup); } finally { kirim.disabled = batal.disabled = false; }
+    } }, el("h3", {}, judul), isi, el("div", { class: "tombol" }, batal, kirim)));
+  const esc = (e) => { if (e.key === "Escape" && !kirim.disabled && !latar.nextElementSibling?.matches(".modal-latar")) tutup(); };
+  function tutup() { latar.remove(); document.removeEventListener("keydown", esc); }
+  document.addEventListener("keydown", esc);
+  document.body.append(latar);
+  latar.querySelector("input").focus();
+}
+
+// Form password baru + verifikasi. simpan(password) mengembalikan true bila berhasil.
+function popupResetPassword(nama, username, simpan) {
+  const isian = (id) => el("input", { id, type: "password", minlength: 6, maxlength: 72, required: true, autocomplete: "new-password" });
+  const p1 = isian("reset-1"), p2 = isian("reset-2");
+  popupForm("Reset Password", "Simpan", [
+    el("p", { class: "muted" }, `Password baru untuk ${nama} (${username}). Boleh sama dengan password sebelumnya.`),
+    el("label", { for: "reset-1" }, "Password baru (min. 6 karakter)"), p1,
+    el("label", { for: "reset-2" }, "Verifikasi password baru"), p2,
+  ], async (tutup) => {
+    if (p1.value !== p2.value) return popup("Password tidak sama", "Isi Password baru dan Verifikasi password baru harus sama.");
+    if (!(await simpan(p1.value))) return;
+    tutup();
+    popup("Berhasil", `Password ${nama} sudah diganti. Login: username ${username} dengan password baru itu.`);
+  });
+}

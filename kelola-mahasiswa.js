@@ -1,4 +1,4 @@
-// Halaman Kelola Mahasiswa: impor dari Excel, tambah satu mahasiswa, ubah, hapus.
+// Halaman Kelola Mahasiswa: impor dari Excel, tambah satu mahasiswa, ubah, hapus, reset password.
 const MHS = { list: [], kelas: [], buku: null, impor: [] };
 
 const opsiKelas = () => MHS.kelas.map((k) => el("option", { value: k.id }, namaKelas(k)));
@@ -28,10 +28,10 @@ async function segarkanMhs() {
   if (!S.ubah.size) segarkanKelolaSemua();
 }
 
-function gagalMhs(judul, error) {
+function gagalMhs(judul, error, berkas = "kelola-mahasiswa.sql") {
   const perluSQL = error.code === "PGRST202";
   return popup(judul, perluSQL
-    ? "Database perlu diperbarui dulu. Jalankan isi kelola-mahasiswa.sql sekali di Supabase → SQL Editor, lalu coba lagi."
+    ? `Database perlu diperbarui dulu. Jalankan isi ${berkas} sekali di Supabase → SQL Editor, lalu coba lagi.`
     : error.message);
 }
 
@@ -48,7 +48,8 @@ function renderMhs() {
       el("td", {}, m.nim), el("td", {}, m.nama),
       el("td", {},
         el("button", { "aria-label": `Ubah ${m.nama}`, onclick: () => ubahMhs(m) }, "Ubah"),
-        el("button", { class: "danger", "aria-label": `Hapus ${m.nama}`, onclick: () => hapusMhs(m) }, "Hapus"))))
+        el("button", { class: "danger", "aria-label": `Hapus ${m.nama}`, onclick: () => hapusMhs(m) }, "Hapus"),
+        el("button", { "aria-label": `Reset password ${m.nama}`, onclick: () => resetMhs(m) }, "Reset Password"))))
       : el("tr", {}, el("td", { colspan: 3, class: "muted" }, kosong))));
 }
 
@@ -127,6 +128,13 @@ async function hapusMhs(m) {
   await segarkanMhs();
   popup("Berhasil", `${m.nama} berhasil dihapus.`);
 }
+
+const resetMhs = (m) => popupResetPassword(m.nama, m.nim, async (password) => {
+  const { error } = await sb.rpc("admin_atur_password_mahasiswa", { p_mahasiswa: m.id, p_password: password });
+  if (error) { gagalMhs("Gagal mereset", error, "reset-password-mahasiswa.sql"); return false; }
+  await segarkanMhs();
+  return true;
+});
 
 // ---------- tambah satu ----------
 $("mhs-tambah").addEventListener("submit", async (e) => {
