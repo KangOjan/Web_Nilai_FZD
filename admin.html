@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261226h">
+<link rel="stylesheet" href="style.css?v=20261227a">
 </head>
 <body>
 <div class="layout">
@@ -119,18 +119,13 @@
 
   <form id="ad-form" autocomplete="off">
     <fieldset class="card">
-      <legend id="ad-legend">Tambah Asisten Dosen</legend>
+      <legend>Tambah Asisten Dosen</legend>
       <div class="g-asdos">
         <label for="ad-kode">Kode Asdos</label><input id="ad-kode" name="kode" maxlength="20" autocapitalize="characters" placeholder="mis. ABC">
         <label for="ad-nama">Nama</label><input id="ad-nama" name="nama">
         <label for="ad-kelas">Kelas</label>
         <div class="baris-kelas"><select id="ad-kelas" name="kelas"></select>
-        <div class="tombol-asdos">
-          <button type="button" id="ad-reset" class="hidden">Reset password</button>
-          <button type="button" id="ad-batal" class="hidden">Batal</button>
-          <button class="primary" id="ad-tambah">Tambah</button>
-          <button id="ad-ubah" disabled>Ubah</button>
-        </div></div>
+        <button class="primary" id="ad-tambah">Tambah</button></div>
       </div>
     </fieldset>
   </form>
@@ -279,11 +274,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261226h"></script>
-<script src="common.js?v=20261226h"></script>
-<script src="admin.js?v=20261226h"></script>
-<script src="kelola-asdos.js?v=20261226h"></script>
-<script src="kelola-mk.js?v=20261226h"></script>
-<script src="kelola-mahasiswa.js?v=20261226h"></script>
+<script src="config.js?v=20261227a"></script>
+<script src="common.js?v=20261227a"></script>
+<script src="admin.js?v=20261227a"></script>
+<script src="kelola-asdos.js?v=20261227a"></script>
+<script src="kelola-mk.js?v=20261227a"></script>
+<script src="kelola-mahasiswa.js?v=20261227a"></script>
 </body>
 </html>

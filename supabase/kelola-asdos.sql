@@ -81,7 +81,7 @@ begin
   return p_kode;
 end $$;
 
--- Tugaskan asdos ke MK. Kode baru: akunnya dibuat dan password awalnya dikembalikan.
+-- Tugaskan asdos ke MK. Kode baru: akunnya dibuat, password awalnya (= Kode Asdos) dikembalikan.
 -- Kode yang sudah ada: hanya menambah MK-nya, dan yang dikembalikan null.
 create or replace function public.admin_tambah_asdos(p_kode text, p_nama text, p_kelas uuid)
 returns text language plpgsql security definer
@@ -89,7 +89,7 @@ set search_path = public, extensions as $$
 declare
   v_id uuid;
   v_email text;
-  v_pass text;
+  v_pass text; -- tetap null bila akunnya sudah ada
 begin
   if not public.is_admin() then raise exception 'Hanya admin'; end if;
   p_kode := public.periksa_kode_asdos(p_kode); p_nama := trim(p_nama);
@@ -100,7 +100,7 @@ begin
     if coalesce(p_nama, '') = '' then raise exception 'Nama tidak boleh kosong'; end if;
     v_id := gen_random_uuid();
     v_email := public.email_asdos(p_kode);
-    v_pass := encode(gen_random_bytes(4), 'hex'); -- acak, karena akun ini bisa mengubah nilai
+    v_pass := p_kode;
     insert into auth.users (
       instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
       raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -129,20 +129,22 @@ exception when unique_violation then
   raise exception 'Kode Asdos % sudah ada di MK ini', p_kode;
 end $$;
 
--- Ubah kode (= username login), nama, dan MK dari satu penugasan. Password tidak berubah.
+-- Ubah kode (= username login), nama, dan MK dari satu penugasan. Password ikut
+-- Kode Asdos baru hanya bila asdos belum pernah membuat password sendiri.
 -- p_kelas_lama null = asdos yang sedang tidak punya MK.
 create or replace function public.admin_ubah_asdos(p_asdos uuid, p_kelas_lama uuid, p_kode text, p_nama text, p_kelas uuid)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer
+set search_path = public, extensions as $$
 declare
   v_email text;
+  v_awal boolean; -- masih memakai password awal
 begin
   if not public.is_admin() then raise exception 'Hanya admin'; end if;
   p_kode := public.periksa_kode_asdos(p_kode); p_nama := trim(p_nama);
   if coalesce(p_nama, '') = '' then raise exception 'Nama tidak boleh kosong'; end if;
   if p_kelas is null then raise exception 'Kelas belum dipilih'; end if;
-  if not exists (select 1 from public.profiles where id = p_asdos and role = 'asdos') then
-    raise exception 'Asdos tidak ditemukan';
-  end if;
+  select wajib_ganti_password into v_awal from public.profiles where id = p_asdos and role = 'asdos';
+  if not found then raise exception 'Asdos tidak ditemukan'; end if;
   if p_kelas is distinct from p_kelas_lama
     and exists (select 1 from public.asdos_kelas where asdos_id = p_asdos and kelas_id = p_kelas) then
     raise exception 'Asdos ini sudah memegang MK tersebut';
@@ -151,7 +153,8 @@ begin
   update public.profiles set kode_asdos = p_kode, nama = p_nama where id = p_asdos;
   v_email := public.email_asdos(p_kode);
   update auth.users set email = v_email, updated_at = now(),
-    raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('kode_asdos', p_kode, 'nama', p_nama)
+    raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('kode_asdos', p_kode, 'nama', p_nama),
+    encrypted_password = case when v_awal then crypt(p_kode, gen_salt('bf')) else encrypted_password end
     where id = p_asdos;
   update auth.identities set identity_data = identity_data || jsonb_build_object('email', v_email), updated_at = now()
     where user_id = p_asdos and provider = 'email';
@@ -178,27 +181,29 @@ begin
   return true;
 end $$;
 
--- Buat password awal baru untuk asdos yang lupa password.
-create or replace function public.admin_reset_password_asdos(p_asdos uuid)
-returns text language plpgsql security definer
+-- Admin menetapkan password baru untuk asdos. Password ini langsung berlaku, tanpa diminta ganti lagi.
+drop function if exists public.admin_reset_password_asdos(uuid); -- versi lama
+create or replace function public.admin_reset_password_asdos(p_asdos uuid, p_password text)
+returns void language plpgsql security definer
 set search_path = public, extensions as $$
-declare v_pass text := encode(gen_random_bytes(4), 'hex');
 begin
   if not public.is_admin() then raise exception 'Hanya admin'; end if;
-  update public.profiles set wajib_ganti_password = true where id = p_asdos and role = 'asdos';
+  if p_password is null or length(p_password) < 6 or octet_length(p_password) > 72 then -- 72 = batas bcrypt
+    raise exception 'Password harus 6 sampai 72 karakter';
+  end if;
+  update public.profiles set wajib_ganti_password = false where id = p_asdos and role = 'asdos';
   if not found then raise exception 'Asdos tidak ditemukan'; end if;
-  update auth.users set encrypted_password = crypt(v_pass, gen_salt('bf')), updated_at = now() where id = p_asdos;
-  return v_pass;
+  update auth.users set encrypted_password = crypt(p_password, gen_salt('bf')), updated_at = now() where id = p_asdos;
 end $$;
 
 revoke all on function public.kelas_asdos_saya() from public, anon;
 revoke all on function public.admin_tambah_asdos(text, text, uuid) from public, anon;
 revoke all on function public.admin_ubah_asdos(uuid, uuid, text, text, uuid) from public, anon;
 revoke all on function public.admin_hapus_asdos(uuid, uuid) from public, anon;
-revoke all on function public.admin_reset_password_asdos(uuid) from public, anon;
+revoke all on function public.admin_reset_password_asdos(uuid, text) from public, anon;
 grant execute on function public.kelas_asdos_saya() to authenticated;
 grant execute on function public.admin_tambah_asdos(text, text, uuid) to authenticated;
 grant execute on function public.admin_ubah_asdos(uuid, uuid, text, text, uuid) to authenticated;
 grant execute on function public.admin_hapus_asdos(uuid, uuid) to authenticated;
-grant execute on function public.admin_reset_password_asdos(uuid) to authenticated;
+grant execute on function public.admin_reset_password_asdos(uuid, text) to authenticated;
 notify pgrst, 'reload schema';
