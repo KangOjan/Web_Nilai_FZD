@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261231b">
+<link rel="stylesheet" href="style.css?v=20261231c">
 </head>
 <body>
 <div class="layout">
@@ -29,7 +29,7 @@
 
 <div id="Halaman_Kelola_Mata_Kuliah" class="halaman hidden">
   <div class="judul-hal">
-    <div><h2>Kelola Mata Kuliah</h2><p class="muted">Buat mata kuliah, lalu atur komponen penilaian dan jenisnya.</p></div>
+    <div><h2>Kelola Mata Kuliah</h2><p class="muted">Buat mata kuliah, atur komponen penilaiannya, lalu tambahkan kelas yang mengambilnya.</p></div>
     <div class="kmk-pilih">
       <select id="mk-pilih" aria-label="Pilih Mata Kuliah"></select>
       <button id="mk-ubah">Ubah</button>
@@ -49,7 +49,6 @@
         <div class="grid-isian g-mk">
           <div><label>Kode MK</label><input name="kode_mk" required placeholder="mis. CDK2AAB4"></div>
           <div><label>Nama MK</label><input name="nama_mk" required placeholder="mis. Struktur Data"></div>
-          <div><label>Kelas</label><input name="nama_kelas" required placeholder="mis. SE-01"></div>
           <div><label>Tahun Ajaran</label><input name="tahun" required placeholder="2026/2027" pattern="\d{4}/\d{4}" title="Format: 2026/2027"></div>
           <div><label>Semester</label><select name="periode" required><option value="">Gasal/Genap</option><option>Gasal</option><option>Genap</option></select></div>
         </div>
@@ -96,6 +95,22 @@
           <div class="kemajuan-teks"><span id="jenis-info" class="kecil">Selesaikan Komponen Penilaian dulu.</span><button type="button" id="jenis-selesai">Selesai</button></div>
           <div class="bar"><div id="jenis-bar"></div></div>
         </div>
+      </fieldset>
+    </form>
+
+    <!-- 4 -->
+    <form id="plot-form" class="seksi" autocomplete="off">
+      <div class="seksi-kiri">
+        <div class="kmk-kepala"><span class="langkah">4</span><h3>Plotting MK - Kelas</h3></div>
+        <p class="muted kecil">Kelas yang mengambil mata kuliah ini. Satu MK boleh punya beberapa kelas.</p>
+      </div>
+      <fieldset class="seksi-kanan">
+        <div class="grid-isian g-plot">
+          <div><label for="plot-mk">Mata Kuliah</label><select name="mk" id="plot-mk"></select></div>
+          <div><label for="plot-kelas">Kelas</label><input name="kelas" id="plot-kelas" placeholder="mis. SE-01"></div>
+          <div><label>&nbsp;</label><button class="primary lebar">Tambah</button></div>
+        </div>
+        <p id="plot-info" class="muted kecil" role="status"></p>
       </fieldset>
     </form>
   </div>
@@ -281,11 +296,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261231b"></script>
-<script src="common.js?v=20261231b"></script>
-<script src="admin.js?v=20261231b"></script>
-<script src="kelola-asdos.js?v=20261231b"></script>
-<script src="kelola-mk.js?v=20261231b"></script>
-<script src="kelola-mahasiswa.js?v=20261231b"></script>
+<script src="config.js?v=20261231c"></script>
+<script src="common.js?v=20261231c"></script>
+<script src="admin.js?v=20261231c"></script>
+<script src="kelola-asdos.js?v=20261231c"></script>
+<script src="kelola-mk.js?v=20261231c"></script>
+<script src="kelola-mahasiswa.js?v=20261231c"></script>
 </body>
 </html>

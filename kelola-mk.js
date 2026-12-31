@@ -1,11 +1,13 @@
 // Halaman Kelola Mata Kuliah.
-// Peta ke database: Mata Kuliah = kelas, Komponen Penilaian = kategori (bobot = % nilai akhir),
+// Peta ke database: satu baris tabel kelas = satu MK di satu kelas. Baris dengan kode, nama, dan semester
+// yang sama adalah satu MK; komponennya disalin ke tiap baris dan selalu diubah bersamaan di halaman ini.
+// MK yang belum di-plot punya satu baris dengan nama_kelas kosong. Komponen Penilaian = kategori (bobot = % nilai akhir),
 // Jenis Komponen = asesmen (bobot_jenis = % dari komponen; bobot = sumbangan ke nilai akhir).
 // Komponen tanpa jenis memakai satu asesmen "bawaan" bernama sama dengan komponennya,
 // supaya tetap bisa diisi nilai di Kelola Semua.
 const MK = { list: [], kategori: [], asesmen: [], jml: {}, asdos: [], aktif: null, kompSelesai: false, urut: { kol: "kode_mk", naik: true }, perluSQL: false };
 const SQL_JENIS = "alter table public.asesmen add column if not exists bobot_jenis numeric(6,2) check (bobot_jenis is null or (bobot_jenis > 0 and bobot_jenis <= 100));";
-const nm = (k) => `${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.kode_mk ? " (" + k.kode_mk + ")" : ""}${k.semester ? " – " + k.semester : ""}`;
+const nm = (k) => `${k.nama_mk}${k.kode_mk ? " (" + k.kode_mk + ")" : ""}${k.semester ? " – " + k.semester : ""}`;
 const pecahSemester = (s = "") => { const m = s.match(/^(\S+)\s+(Gasal|Genap)$/i); return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1).toLowerCase()] : [s, ""]; };
 const persen = (n) => fmt(n) + "%";
 const hampir = (a, b) => Math.abs(a - b) < 0.05; // toleransi pembulatan, mis. 16.67 + 50 + 33.3
@@ -13,15 +15,38 @@ const info = (judul, pesan) => popup(judul, pesan);
 
 const saringMK = saringTanggal("mk", () => renderMK());
 
+// Ambil semua baris; Supabase membatasi 1000 baris per permintaan.
+async function semuaBaris(kueri) {
+  const data = [];
+  for (let dari = 0; ; dari += 1000) {
+    const r = await kueri().range(dari, dari + 999);
+    if (r.error) return r;
+    data.push(...r.data);
+    if (r.data.length < 1000) return { data, error: null };
+  }
+}
+
+// Satu MK = baris tertuanya (id, komponen, dan tanggalnya dipakai mewakili) + semua: baris tiap kelas, ids: id-nya.
+function kelompokkanMK(baris) {
+  const peta = new Map();
+  for (const k of [...baris].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))) {
+    const kunciMK = JSON.stringify([k.kode_mk, k.nama_mk, k.semester]);
+    if (!peta.has(kunciMK)) peta.set(kunciMK, { ...k, semua: [], ids: [] });
+    peta.get(kunciMK).semua.push(k); peta.get(kunciMK).ids.push(k.id);
+  }
+  peta.forEach((k) => k.semua.sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, "id", { numeric: true })));
+  return [...peta.values()];
+}
+
 async function muatMK() {
-  let ase = await sb.from("asesmen").select("id,kelas_id,kategori_id,nama,bobot,bobot_jenis,urutan");
+  let ase = await semuaBaris(() => sb.from("asesmen").select("id,kelas_id,kategori_id,nama,bobot,bobot_jenis,urutan").order("id"));
   MK.perluSQL = !!ase.error && /bobot_jenis/.test(ase.error.message);
-  if (MK.perluSQL) ase = await sb.from("asesmen").select("id,kelas_id,kategori_id,nama,bobot,urutan");
+  if (MK.perluSQL) ase = await semuaBaris(() => sb.from("asesmen").select("id,kelas_id,kategori_id,nama,bobot,urutan").order("id"));
   const [kel, kat] = await Promise.all([
     sb.from("kelas").select("*"),
-    sb.from("kategori").select("*").order("urutan").order("nama"),
+    semuaBaris(() => sb.from("kategori").select("*").order("urutan").order("nama").order("id")),
   ]);
-  MK.list = cek(kel); MK.kategori = cek(kat); MK.asesmen = cek(ase).sort((a, b) => (a.urutan - b.urutan) || a.nama.localeCompare(b.nama, "id", { numeric: true }));
+  MK.list = kelompokkanMK(cek(kel)); MK.kategori = cek(kat); MK.asesmen = cek(ase).sort((a, b) => (a.urutan - b.urutan) || a.nama.localeCompare(b.nama, "id", { numeric: true }));
   [MK.jml, MK.asdos] = await Promise.all([jumlahMahasiswa(), ambilAsdos()]);
   if (MK.aktif && !MK.list.some((k) => k.id === MK.aktif)) kosongkanMK();
   renderMK();
@@ -30,11 +55,9 @@ async function muatMK() {
 // { kelas_id: jumlah mahasiswa }
 async function jumlahMahasiswa() {
   const jml = {};
-  for (let dari = 0; ; dari += 1000) { // Supabase membatasi 1000 baris per permintaan
-    const baris = cek(await sb.from("peserta").select("kelas_id").order("kelas_id").order("mahasiswa_id").range(dari, dari + 999));
-    baris.forEach((p) => (jml[p.kelas_id] = (jml[p.kelas_id] || 0) + 1));
-    if (baris.length < 1000) return jml;
-  }
+  cek(await semuaBaris(() => sb.from("peserta").select("kelas_id").order("kelas_id").order("mahasiswa_id")))
+    .forEach((p) => (jml[p.kelas_id] = (jml[p.kelas_id] || 0) + 1));
+  return jml;
 }
 
 // asesmen bawaan = komponen yang belum punya jenis
@@ -50,7 +73,18 @@ const komponenDari = (kelasId) => MK.kategori.filter((k) => k.kelas_id === kelas
 const totalKomponen = (kelasId) => komponenDari(kelasId).reduce((s, k) => s + Number(k.bobot), 0);
 const totalJenis = (katId) => jenisDari(katId).reduce((s, a) => s + Number(a.bobot_jenis ?? 0), 0);
 
-const asdosDari = (kelasId) => MK.asdos.filter((a) => a.kelas_id === kelasId).map((a) => a.nama);
+const asdosDari = (k) => [...new Set(MK.asdos.filter((a) => k.ids.includes(a.kelas_id)).map((a) => a.nama))];
+const jmlDari = (k, jml = MK.jml) => k.ids.reduce((s, id) => s + (jml[id] || 0), 0);
+const kelasDari = (k) => k.semua.filter((x) => x.nama_kelas).map((x) => `${x.nama_kelas} (${MK.jml[x.id] || 0} mahasiswa)`);
+
+// Komponen satu kelas bisa berbeda sendiri bila diubah lewat Kelola Semua; mengubahnya bersamaan jadi tidak aman.
+const susunan = (id) => JSON.stringify(komponenDari(id).map((k) => JSON.stringify([k.nama, Number(k.bobot),
+  MK.asesmen.filter((a) => a.kategori_id === k.id).map((a) => `${a.nama}|${Number(a.bobot ?? k.bobot)}`).sort()])).sort());
+function komponenBeda(k) {
+  const beda = k.semua.filter((x) => susunan(x.id) !== susunan(k.id));
+  if (beda.length) info("Komponen antar kelas berbeda", `Komponen penilaian ${beda.map((x) => x.nama_kelas).join(", ")} tidak sama dengan kelas ${k.nama_kelas} (kelas pertama MK ini), mungkin karena diubah lewat Kelola Semua. Samakan dulu di Kelola Semua, tab Asesmen & bobot.`);
+  return beda.length > 0;
+}
 
 function renderMK() {
   // combobox
@@ -59,6 +93,11 @@ function renderMK() {
   sel.replaceChildren(el("option", { value: "" }, MK.list.length ? "Pilih Mata Kuliah" : "Belum ada mata kuliah"),
     ...urutNama.map((k) => el("option", { value: k.id }, nm(k))));
   sel.value = MK.list.some((k) => k.id === lama) ? lama : "";
+  const pl = $("plot-mk"), plLama = pl.value;
+  pl.replaceChildren(el("option", { value: "" }, MK.list.length ? "--- Pilih Mata Kuliah ---" : "Belum ada mata kuliah"),
+    ...urutNama.map((k) => el("option", { value: k.id }, nm(k))));
+  pl.value = MK.list.some((k) => k.id === plLama) ? plLama : "";
+  infoPlot();
 
   // status bagian form
   const aktif = MK.list.find((k) => k.id === MK.aktif);
@@ -77,7 +116,7 @@ function renderMK() {
 
   // tabel
   const kolom = [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester"], ["jml", "Jumlah Mahasiswa"], ["asdos", "Asisten Dosen"]];
-  const nilaiKol = (k, kol) => kol === "tahun" ? pecahSemester(k.semester)[0] : kol === "periode" ? pecahSemester(k.semester)[1] : kol === "jml" ? MK.jml[k.id] || 0 : kol === "asdos" ? asdosDari(k.id).join(", ") : (k[kol] || "");
+  const nilaiKol = (k, kol) => kol === "tahun" ? pecahSemester(k.semester)[0] : kol === "periode" ? pecahSemester(k.semester)[1] : kol === "jml" ? jmlDari(k) : kol === "asdos" ? asdosDari(k).join(", ") : (k[kol] || "");
   const { kol, naik } = MK.urut;
   // MK yang sedang diubah tetap tampil walau di luar rentang tanggal.
   const data = MK.list.filter((k) => k.id === MK.aktif || saringMK.cocok(k.created_at)).sort((a, b) => (naik ? 1 : -1) * String(nilaiKol(a, kol)).localeCompare(String(nilaiKol(b, kol)), "id", { numeric: true }));
@@ -95,10 +134,11 @@ function renderMK() {
     if (!baris.length) baris.push([null, 1, null]);
     const n = baris.length;
     return el("tbody", { class: k.id === MK.aktif ? "aktif" : "" }, baris.map(([kat, rs, a], i) => el("tr", {},
-      i === 0 ? [el("td", { rowspan: n, class: "mk tebal" }, k.kode_mk), el("td", { rowspan: n, class: "mk tebal" }, k.nama_mk, el("div", { class: "muted kecil" }, k.nama_kelas || "Kelas belum diisi")),
+      i === 0 ? [el("td", { rowspan: n, class: "mk tebal" }, k.kode_mk), el("td", { rowspan: n, class: "mk tebal" }, k.nama_mk,
+                   kelasDari(k).length ? kelasDari(k).map((t) => el("div", { class: "muted kecil" }, t)) : el("div", { class: "muted kecil" }, "Belum ada kelas")),
                  el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "tahun")), el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "periode")),
                  el("td", { rowspan: n, class: "mk num" }, nilaiKol(k, "jml")),
-                 el("td", { rowspan: n, class: "mk" }, asdosDari(k.id).length ? asdosDari(k.id).map((a) => el("div", {}, a)) : el("span", { class: "muted" }, "–"))] : [],
+                 el("td", { rowspan: n, class: "mk" }, asdosDari(k).length ? asdosDari(k).map((a) => el("div", {}, a)) : el("span", { class: "muted" }, "–"))] : [],
       rs ? [el("td", { rowspan: rs }, kat ? kat.nama : el("span", { class: "muted" }, "–")),
             el("td", { rowspan: rs, class: "num" }, kat ? persen(kat.bobot) : "")] : [],
       el("td", {}, a ? a.nama : el("span", { class: "muted" }, kat ? "–" : "")),
@@ -140,12 +180,12 @@ function mkTerpilih() {
 $("mk-hapus").addEventListener("click", async () => {
   const k = mkTerpilih(); if (!k) return;
   let jml;
-  try { jml = (await jumlahMahasiswa())[k.id] || 0; } catch { return; } // hitung ulang, bisa berubah sejak halaman dibuka
+  try { jml = jmlDari(k, await jumlahMahasiswa()); } catch { return; } // hitung ulang, bisa berubah sejak halaman dibuka
   const ya = await popup("Hapus mata kuliah ini?",
-    `${nm(k)} akan dihapus beserta:\n• komponen penilaian dan jenisnya\n• data ${jml} mahasiswa yang terdaftar di MK ini\n• semua nilai mereka di MK ini\n\nData itu hilang dan tidak bisa dikembalikan. Akun login mahasiswa dan asdos, serta nilai di MK lain, tetap ada.`,
+    `${nm(k)} akan dihapus beserta:\n${kelasDari(k).length ? `• semua kelasnya: ${k.semua.map((x) => x.nama_kelas).filter(Boolean).join(", ")}\n` : ""}• komponen penilaian dan jenisnya\n• data ${jml} mahasiswa yang terdaftar di MK ini\n• semua nilai mereka di MK ini\n\nData itu hilang dan tidak bisa dikembalikan. Akun login mahasiswa dan asdos, serta nilai di MK lain, tetap ada.`,
     [{ label: "Tidak", nilai: false }, { label: "Ya, hapus", nilai: true, kelas: "bahaya" }]);
   if (!ya) return;
-  const { error } = await sb.from("kelas").delete().eq("id", k.id);
+  const { error } = await sb.from("kelas").delete().in("id", k.ids);
   if (error) return info("Gagal menghapus", error.message);
   if (MK.aktif === k.id) kosongkanMK();
   await muatMK(); segarkanKelolaSemua();
@@ -155,7 +195,7 @@ $("mk-hapus").addEventListener("click", async () => {
 $("mk-ubah").addEventListener("click", () => {
   const k = mkTerpilih(); if (!k) return;
   const f = $("mk-form"), [tahun, periode] = pecahSemester(k.semester);
-  f.kode_mk.value = k.kode_mk || ""; f.nama_mk.value = k.nama_mk; f.nama_kelas.value = k.nama_kelas; f.tahun.value = tahun; f.periode.value = periode;
+  f.kode_mk.value = k.kode_mk || ""; f.nama_mk.value = k.nama_mk; f.tahun.value = tahun; f.periode.value = periode;
   MK.aktif = k.id; MK.kompSelesai = komponenDari(k.id).length > 0 && hampir(totalKomponen(k.id), 100);
   renderMK(); f.kode_mk.focus();
 });
@@ -167,18 +207,19 @@ $("mk-form").noValidate = true;
 $("mk-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, kosong = [];
-  [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["nama_kelas", "Kelas"], ["tahun", "Tahun Ajaran"], ["periode", "Semester (Gasal/Genap)"]]
+  [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester (Gasal/Genap)"]]
     .forEach(([n, l]) => { if (!f[n].value.trim()) kosong.push(l); });
   if (kosong.length) return info("Isian belum lengkap", "Isi dulu: " + kosong.join(", ") + ".");
   if (!/^\d{4}\/\d{4}$/.test(f.tahun.value.trim())) return info("Tahun Ajaran tidak sesuai", "Tulis Tahun Ajaran seperti ini: 2026/2027.");
-  const data = { kode_mk: f.kode_mk.value.trim(), nama_mk: f.nama_mk.value.trim(), nama_kelas: f.nama_kelas.value.trim(), semester: `${f.tahun.value.trim()} ${f.periode.value}` };
+  const data = { kode_mk: f.kode_mk.value.trim(), nama_mk: f.nama_mk.value.trim(), semester: `${f.tahun.value.trim()} ${f.periode.value}` };
+  const sudahAda = `Mata kuliah "${data.nama_mk}" untuk ${data.semester} sudah ada.`;
+  if (MK.list.some((k) => k.id !== MK.aktif && k.nama_mk.toLowerCase() === data.nama_mk.toLowerCase() && k.semester === data.semester)) return info("Gagal menyimpan", sudahAda);
   const res = MK.aktif
-    ? await sb.from("kelas").update(data).eq("id", MK.aktif).select().single()
-    : await sb.from("kelas").insert(data).select().single();
-  if (res.error) return info("Gagal menyimpan", res.error.code === "23505"
-    ? `Mata kuliah "${data.nama_mk}" kelas ${data.nama_kelas} untuk ${data.semester} sudah ada.` : res.error.message);
+    ? await sb.from("kelas").update(data).in("id", MK.list.find((k) => k.id === MK.aktif).ids)
+    : await sb.from("kelas").insert({ ...data, nama_kelas: "" }).select().single();
+  if (res.error) return info("Gagal menyimpan", res.error.code === "23505" ? sudahAda : res.error.message);
   const baru = !MK.aktif;
-  MK.aktif = res.data.id;
+  if (baru) MK.aktif = res.data.id;
   await muatMK(); segarkanKelolaSemua();
   info("Tersimpan", baru ? `MK ${data.nama_mk} tersimpan. Sekarang isi Komponen Penilaian.` : `Data MK ${data.nama_mk} diperbarui.`);
 });
@@ -191,10 +232,12 @@ $("komp-form").addEventListener("submit", async (e) => {
   const f = e.target, nama = f.nama.value.trim(), bobot = Number(f.bobot.value);
   if (!nama) return info("Isian belum lengkap", "Isi Nama Komponen dulu.");
   if (!(bobot > 0 && bobot <= 100)) return info("Bobot tidak sesuai", "Bobot komponen harus lebih dari 0 dan paling besar 100%.");
+  const mk = MK.list.find((k) => k.id === MK.aktif);
+  if (komponenBeda(mk)) return;
   const urutan = komponenDari(MK.aktif).length;
-  const r = await sb.from("kategori").insert({ kelas_id: MK.aktif, nama, bobot, urutan }).select().single();
+  const r = await sb.from("kategori").insert(mk.ids.map((kelas_id) => ({ kelas_id, nama, bobot, urutan }))).select();
   if (r.error) return info("Gagal menambah", r.error.code === "23505" ? `Komponen "${nama}" sudah ada di MK ini.` : r.error.message);
-  const r2 = await sb.from("asesmen").insert({ kelas_id: MK.aktif, kategori_id: r.data.id, nama, bobot, urutan: urutan * 100 });
+  const r2 = await sb.from("asesmen").insert(r.data.map((k) => ({ kelas_id: k.kelas_id, kategori_id: k.id, nama, bobot, urutan: urutan * 100 })));
   if (r2.error) toast(r2.error.message, true);
   MK.kompSelesai = false; f.reset(); f.nama.focus();
   await muatMK(); segarkanKelolaSemua();
@@ -226,19 +269,22 @@ $("jenis-form").addEventListener("submit", async (e) => {
   if (pct > sisa + 0.05) return info("Bobot kelebihan", `Bobot jenis di komponen ${kat.nama} sudah ${persen(100 - sisa)}. Sisa yang bisa ditambah: ${persen(sisa)}.`);
 
   // komponen yang tadinya tanpa jenis: hapus asesmen bawaannya dulu
-  const bawaan = bawaanDari(kat.id);
-  if (bawaan) {
-    const { count } = await sb.from("nilai").select("asesmen_id", { count: "exact", head: true }).eq("asesmen_id", bawaan.id).not("skor", "is", null);
+  const mk = MK.list.find((k) => k.id === MK.aktif);
+  if (komponenBeda(mk)) return;
+  const katSemua = MK.kategori.filter((k) => mk.ids.includes(k.kelas_id) && k.nama === kat.nama); // komponen ini di tiap kelas
+  const bawaan = katSemua.map((k) => bawaanDari(k.id)).filter(Boolean);
+  if (bawaan.length) {
+    const { count } = await sb.from("nilai").select("asesmen_id", { count: "exact", head: true }).in("asesmen_id", bawaan.map((a) => a.id)).not("skor", "is", null);
     if (count && !(await popup("Ada nilai tersimpan", `Komponen ${kat.nama} sudah punya ${count} nilai mahasiswa. Kalau ditambah jenis, nilai itu akan hilang. Lanjutkan?`,
       [{ label: "Tidak", nilai: false }, { label: "Lanjutkan", nilai: true, kelas: "bahaya" }]))) return;
-    const d = await sb.from("asesmen").delete().eq("id", bawaan.id);
+    const d = await sb.from("asesmen").delete().in("id", bawaan.map((a) => a.id));
     if (d.error) return info("Gagal", d.error.message);
   }
   const urutan = kat.urutan * 100 + jenisDari(kat.id).length + 1;
-  const r = await sb.from("asesmen").insert({ kelas_id: MK.aktif, kategori_id: kat.id, nama, bobot_jenis: pct,
-    bobot: Math.round(Number(kat.bobot) * pct) / 100, urutan });
+  const r = await sb.from("asesmen").insert(katSemua.map((k) => ({ kelas_id: k.kelas_id, kategori_id: k.id, nama, bobot_jenis: pct,
+    bobot: Math.round(Number(kat.bobot) * pct) / 100, urutan })));
   if (r.error) {
-    if (bawaan) await sb.from("asesmen").insert({ kelas_id: MK.aktif, kategori_id: kat.id, nama: kat.nama, bobot: kat.bobot, urutan: bawaan.urutan });
+    if (bawaan.length) await sb.from("asesmen").insert(bawaan.map(({ kelas_id, kategori_id, nama, bobot, urutan }) => ({ kelas_id, kategori_id, nama, bobot, urutan })));
     await muatMK();
     return info("Gagal menambah", r.error.code === "23505" ? `Nama "${nama}" sudah dipakai di MK ini. Pakai nama lain, mis. "${nama} 1".` : r.error.message);
   }
@@ -251,7 +297,55 @@ $("jenis-selesai").addEventListener("click", () => {
   const salah = komponenDari(MK.aktif).filter((k) => jenisDari(k.id).length && !hampir(totalJenis(k.id), 100))
     .map((k) => `• ${k.nama}: ${persen(totalJenis(k.id))}`);
   if (salah.length) return info("Bobot jenis belum pas", "Jumlah bobot jenis tiap komponen harus 100%:\n" + salah.join("\n"));
-  info("Selesai", "Semua komponen dan jenisnya sudah pas. Mata kuliah siap dipakai di Kelola Semua.");
+  info("Selesai", "Semua komponen dan jenisnya sudah pas. Sekarang tambahkan kelasnya di Plotting MK - Kelas.");
+});
+
+// ---------- plotting MK - kelas ----------
+function infoPlot() {
+  const k = MK.list.find((k) => k.id === $("plot-mk").value);
+  $("plot-info").textContent = !k ? "Pilih mata kuliah untuk melihat kelasnya." : kelasDari(k).length ? "Kelas saat ini: " + kelasDari(k).join(", ") : "Belum ada kelas di MK ini.";
+}
+$("plot-mk").addEventListener("change", infoPlot);
+
+// Kelas pertama memakai baris MK yang belum bernama, jadi mahasiswa, asdos, dan nilainya ikut. Kelas berikutnya baris baru + salinan komponen.
+async function tambahKelas(k, nama_kelas) {
+  const tanpaNama = k.semua.find((x) => !x.nama_kelas);
+  if (tanpaNama) return sb.from("kelas").update({ nama_kelas }).eq("id", tanpaNama.id);
+  const r = await sb.from("kelas").insert({ kode_mk: k.kode_mk, nama_mk: k.nama_mk, semester: k.semester, nama_kelas }).select().single();
+  if (r.error) return r;
+  const kelas_id = r.data.id, komp = komponenDari(k.id);
+  let galat = null;
+  if (komp.length) {
+    const kat = await sb.from("kategori").insert(komp.map(({ nama, bobot, urutan }) => ({ kelas_id, nama, bobot, urutan }))).select();
+    galat = kat.error;
+    if (!galat) {
+      const idBaru = Object.fromEntries(komp.map((x) => [x.id, kat.data.find((b) => b.nama === x.nama).id]));
+      const isi = MK.asesmen.filter((a) => a.kelas_id === k.id).map(({ id, ...a }) => ({ ...a, kelas_id, kategori_id: idBaru[a.kategori_id] }));
+      if (isi.length) galat = (await sb.from("asesmen").insert(isi)).error;
+    }
+  }
+  if (galat) await sb.from("kelas").delete().eq("id", kelas_id); // jangan tinggalkan kelas tanpa komponen
+  return { error: galat };
+}
+
+$("plot-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, btn = e.submitter, k = MK.list.find((k) => k.id === f.mk.value), nama = f.kelas.value.trim();
+  if (!k) return info("Pilih mata kuliah dulu", "Pilih mata kuliah di kotak Plotting MK - Kelas.");
+  if (!nama) return info("Isian belum lengkap", "Isi nama kelasnya dulu, mis. SE-01.");
+  if (k.semua.some((x) => x.nama_kelas.toLowerCase() === nama.toLowerCase())) return info("Kelas sudah ada", `Kelas ${nama} sudah mengambil ${k.nama_mk}.`);
+  const lama = k.semua.find((x) => !x.nama_kelas), jml = lama ? MK.jml[lama.id] || 0 : 0;
+  if (jml && !(await popup("Masukkan mahasiswa yang sudah ada?",
+    `${nm(k)} sudah punya ${jml} mahasiswa tanpa nama kelas. Mereka akan masuk ke kelas ${nama}, beserta nilai dan asdosnya.`,
+    [{ label: "Tidak", nilai: false }, { label: "Lanjutkan", nilai: true, kelas: "primary" }]))) return;
+  btn.disabled = true;
+  try {
+    const { error } = await tambahKelas(k, nama);
+    if (error) return info("Gagal menambah", error.code === "23505" ? `Kelas ${nama} sudah mengambil ${k.nama_mk}.` : error.message);
+    f.kelas.value = "";
+    await muatMK(); segarkanKelolaSemua();
+    info("Berhasil", `Kelas ${nama} ditambahkan ke ${k.nama_mk}. Kelas ini sekarang bisa dipilih di Kelola Mahasiswa dan Kelola AsDos.`);
+  } finally { btn.disabled = false; }
 });
 
 document.querySelector('#menu-admin [data-halaman="Halaman_Kelola_Mata_Kuliah"]').addEventListener("click", () => muatMK().catch(() => {}));

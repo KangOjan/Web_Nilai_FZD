@@ -1,7 +1,8 @@
 // Halaman Kelola Mahasiswa: impor dari Excel, tambah satu mahasiswa, ubah, hapus, reset password.
 const MHS = { list: [], kelas: [], buku: null, impor: [] };
 
-const opsiKelas = () => MHS.kelas.map((k) => el("option", { value: k.id }, namaKelas(k)));
+// Hanya MK yang sudah punya kelas; `ikut` = kelas yang sedang diikuti, tetap tampil walau belum bernama.
+const opsiKelas = (ikut = []) => MHS.kelas.filter((k) => k.nama_kelas || ikut.includes(k.id)).map((k) => el("option", { value: k.id }, namaKelas(k)));
 
 async function muatMhs() {
   const kelas = cek(await sb.from("kelas").select("*").order("semester", { ascending: false }).order("nama_mk").order("nama_kelas"));
@@ -15,7 +16,7 @@ async function muatMhs() {
   MHS.list = list; MHS.kelas = kelas;
   for (const id of ["mhs-kelas", "mhs-kelas-satu"]) {
     const sel = $(id), lama = sel.value;
-    sel.replaceChildren(el("option", { value: "" }, kelas.length ? "--- Pilih Kelas ---" : "Belum ada kelas"),
+    sel.replaceChildren(el("option", { value: "" }, opsiKelas().length ? "--- Pilih Kelas ---" : "Belum ada kelas"),
       ...opsiKelas());
     if (kelas.some((k) => k.id === lama)) sel.value = lama;
   }
@@ -63,7 +64,7 @@ async function ubahMhs(m) {
   const nama = el("input", { id: "ubah-nama", value: m.nama });
   // Satu kotak per kelas yang diikuti, supaya jelas kelas mana yang dipindah.
   const kelas = (ikut.length ? ikut : [""]).map((id, i) => {
-    const sel = el("select", { id: "ubah-kelas-" + i }, id ? null : el("option", { value: "" }, "--- Pilih Kelas ---"), opsiKelas());
+    const sel = el("select", { id: "ubah-kelas-" + i }, id ? null : el("option", { value: "" }, "--- Pilih Kelas ---"), opsiKelas(ikut));
     sel.value = id;
     return sel;
   });
@@ -142,8 +143,8 @@ $("mhs-tambah").addEventListener("submit", async (e) => {
   const f = e.target, data = periksaMhs(f.nim.value, f.nama.value); if (!data) return;
   const ada = MHS.list.find((m) => m.nim === data.nim);
   if (ada) return popup("NIM sudah terdaftar", `NIM ${data.nim} sudah dipakai ${ada.nama}. Untuk mengubah datanya, tekan "Semua tanggal" di Data Mahasiswa, lalu tombol Ubah.`);
-  if (!f.kelas.value) return popup("Pilih kelas dulu", MHS.kelas.length
-    ? "Pilih kelas untuk mahasiswa ini di kotak \"Pilih Kelas\"." : "Belum ada kelas. Buat dulu di menu Kelola Mata Kuliah.");
+  if (!f.kelas.value) return popup("Pilih kelas dulu", opsiKelas().length
+    ? "Pilih kelas untuk mahasiswa ini di kotak \"Pilih Kelas\"." : "Belum ada kelas. Tambahkan dulu di Kelola Mata Kuliah, bagian Plotting MK - Kelas.");
   const label = f.kelas.selectedOptions[0].textContent;
   const btn = e.submitter; btn.disabled = true;
   const { error } = await sb.rpc("admin_impor_peserta", { p_kelas: f.kelas.value, p_rows: [data] });

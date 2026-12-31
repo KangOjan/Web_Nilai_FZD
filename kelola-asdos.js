@@ -26,8 +26,10 @@ async function muatAsdos() {
   renderAsdos();
 }
 
-const opsiKelasAsdos = () => [el("option", { value: "" }, AD.kelas.length ? "--- Pilih Kelas ---" : "Belum ada kelas"),
-  ...AD.kelas.map((k) => el("option", { value: k.id }, namaKelas(k)))];
+// Hanya MK yang sudah punya kelas; `tetap` = kelas yang sedang dipegang, tetap tampil walau belum bernama.
+const kelasAsdos = (tetap) => AD.kelas.filter((k) => k.nama_kelas || k.id === tetap);
+const opsiKelasAsdos = (tetap) => [el("option", { value: "" }, kelasAsdos(tetap).length ? "--- Pilih Kelas ---" : "Belum ada kelas"),
+  ...kelasAsdos(tetap).map((k) => el("option", { value: k.id }, namaKelas(k)))];
 const namaKelasAsdos = (id) => { const k = AD.kelas.find((k) => k.id === id); return k ? namaKelas(k) : "–"; };
 const PESAN_SQL_ASDOS = "Database perlu diperbarui dulu. Jalankan isi kelola-asdos.sql sekali di Supabase → SQL Editor, lalu muat ulang halaman ini.";
 const gagalAsdos = (judul, error) => popup(judul, error.code === "PGRST202" ? PESAN_SQL_ASDOS : error.message);
@@ -56,7 +58,7 @@ function periksaAsdos(kode, nama, kelas, a) {
   if (AD.perluSQL) { popup("Database perlu diperbarui", PESAN_SQL_ASDOS); return null; }
   if (!kode || !nama) { popup("Isian belum lengkap", "Isi Kode Asdos dan Nama dulu."); return null; }
   if (!/^[A-Z0-9]{2,20}$/.test(kode) || !/[A-Z]/.test(kode)) { popup("Kode Asdos tidak sesuai", "Kode Asdos berisi 2–20 huruf atau angka tanpa spasi, dan minimal ada satu huruf."); return null; }
-  if (!kelas) { popup("Pilih kelas dulu", AD.kelas.length ? "Pilih kelas yang dipegang asdos ini di kotak \"Kelas\"." : "Belum ada kelas. Buat dulu di menu Kelola Mata Kuliah."); return null; }
+  if (!kelas) { popup("Pilih kelas dulu", kelasAsdos().length ? "Pilih kelas yang dipegang asdos ini di kotak \"Kelas\"." : "Belum ada kelas. Tambahkan dulu di Kelola Mata Kuliah, bagian Plotting MK - Kelas."); return null; }
   if (AD.list.some((x) => x.kode === kode && x.kelas_id === kelas && x !== a)) { popup("Sudah terdaftar", `${kode} sudah menjadi asdos di ${namaKelasAsdos(kelas)}. Kalau tidak terlihat di tabel, tekan "Semua tanggal".`); return null; }
   return { kode, nama, kelas };
 }
@@ -86,7 +88,7 @@ $("ad-form").addEventListener("submit", async (e) => {
 function ubahAsdos(a) {
   const kode = el("input", { id: "ubah-ad-kode", value: a.kode, maxlength: 20, autocapitalize: "characters" });
   const nama = el("input", { id: "ubah-ad-nama", value: a.nama });
-  const kelas = el("select", { id: "ubah-ad-kelas" }, opsiKelasAsdos());
+  const kelas = el("select", { id: "ubah-ad-kelas" }, opsiKelasAsdos(a.kelas_id));
   kelas.value = a.kelas_id || "";
   popupForm("Ubah Asisten Dosen", "Ubah", [
     el("label", { for: "ubah-ad-kode" }, "Kode Asdos"), kode,

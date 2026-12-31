@@ -77,9 +77,11 @@ td input.skor.changed{border-color:var(--acc);background:var(--chip)}
 .langkah{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;flex:none}
 .grid-isian{display:grid;gap:0 12px}
 .grid-isian label{margin-top:0}
-.g-mk{grid-template-columns:repeat(3,1fr);row-gap:12px}.g-mk>div:nth-child(2){grid-column:2/-1}
+.g-mk{grid-template-columns:150px 1fr 130px 140px}
 .g-komp{grid-template-columns:1fr 120px 110px}
 .g-jenis{grid-template-columns:1fr 1fr 120px 110px}
+.g-plot{grid-template-columns:minmax(0,1fr) minmax(110px,220px) 110px}
+#plot-info{margin:12px 0 0}
 button.lebar{width:100%}
 .satuan{position:relative}
 .satuan input{padding-right:30px}
