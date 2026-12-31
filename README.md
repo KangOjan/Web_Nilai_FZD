@@ -8,6 +8,7 @@ Website untuk menampilkan nilai mahasiswa. Mahasiswa login dengan NIM, asisten d
 ## Halaman
 - `index.html` – login (NIM untuk mahasiswa, email untuk admin) dan ganti password saat login pertama.
 - `admin.html` – kelas & MK, impor peserta dari Excel, kategori/asesmen/bobot, edit nilai, rentang indeks.
+- `asdos.html` – asisten dosen mengisi dan mengubah nilai mahasiswa di MK yang dipegangnya.
 - `mahasiswa.html` – nilai per asesmen, nilai akhir, dan indeks.
 
 ## Konfigurasi

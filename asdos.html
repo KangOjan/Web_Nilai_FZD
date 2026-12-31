@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kelola Nilai – Asdos</title>
+<!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
+<link rel="stylesheet" href="style.css?v=20261231a">
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar" id="menu-asdos">
+  <div class="merek">Asisten Dosen</div>
+  <button data-halaman="Dashboard">Dashboard</button>
+  <button data-halaman="Kelola_Nilai">Kelola Nilai</button>
+  <div class="sidebar-bawah">
+    <div class="muted kecil" id="nama-asdos"></div>
+    <button onclick="keluar()">Keluar</button>
+  </div>
+</nav>
+<main>
+<div id="Dashboard" class="halaman">
+  <h1 class="sambutan">Selamat Datang</h1>
+</div>
+
+<div id="Kelola_Nilai" class="halaman hidden">
+  <div class="judul-hal"><h2>Kelola Nilai</h2></div>
+  <form id="kelas-form">
+    <fieldset class="card">
+      <legend>Data Kelas</legend>
+      <div class="g-kelas">
+        <label for="pilih-kelas">Kelas</label>
+        <select id="pilih-kelas"><option value="">Memuat…</option></select>
+        <button class="primary">Tampil</button>
+      </div>
+    </fieldset>
+  </form>
+  <fieldset class="card">
+    <legend>Data Mahasiswa (<span id="nl-jml">0</span>)</legend>
+    <div class="scroll"><table id="nl-tabel"></table></div>
+  </fieldset>
+</div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js?v=20261231a"></script>
+<script src="common.js?v=20261231a"></script>
+<script src="asdos.js?v=20261231a"></script>
+</body>
+</html>

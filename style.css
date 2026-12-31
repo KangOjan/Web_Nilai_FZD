@@ -220,3 +220,11 @@ fieldset.card>legend{padding:0 6px;font-weight:600;font-size:14px}
 #ad-tabel th:last-child,#ad-tabel td:last-child{width:1%}
 #ad-tabel td:last-child button+button{margin-left:8px}
 @media (max-width:700px){.g-asdos{grid-template-columns:auto minmax(0,1fr)}.baris-kelas{grid-column:2}}
+/* ---------- Halaman asdos: Kelola Nilai ---------- */
+.g-kelas{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.g-kelas label{margin:0}
+#nl-tabel th:last-child,#nl-tabel td:last-child{width:1%}
+#nl-tabel td:last-child button+button{margin-left:8px}
+#nl-tabel td:first-child{font-variant-numeric:tabular-nums}
+form.modal:has(.isi-nilai){max-width:640px;max-height:100%;overflow-y:auto}
+.isi-nilai{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 20px;align-items:end}

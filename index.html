@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nilai Mahasiswa</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261227b">
+<link rel="stylesheet" href="style.css?v=20261231a">
 </head>
 <body>
 <main class="center">
@@ -30,15 +30,10 @@
       <button class="primary" style="width:100%;margin-top:12px">Simpan password</button>
     </form>
   </div>
-  <div class="card hidden" id="asdos-tunggu">
-    <h2>Halo, <span id="asdos-nama"></span></h2>
-    <p class="muted">Akun asdos kamu sudah aktif. Halaman input nilai untuk asdos masih disiapkan.</p>
-    <button onclick="keluar()">Keluar</button>
-  </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261227b"></script>
-<script src="common.js?v=20261227b"></script>
+<script src="config.js?v=20261231a"></script>
+<script src="common.js?v=20261231a"></script>
 <script>
 async function lanjut() {
   const p = await profilSaya();
@@ -48,13 +43,7 @@ async function lanjut() {
     document.getElementById("form-ganti").classList.remove("hidden");
     return;
   }
-  if (p.role === "asdos") { // sementara, sampai halaman input nilai asdos ada
-    ["form-login", "form-ganti"].forEach((id) => document.getElementById(id).classList.add("hidden"));
-    document.getElementById("asdos-nama").textContent = p.nama;
-    document.getElementById("asdos-tunggu").classList.remove("hidden");
-    return;
-  }
-  location.href = p.role === "admin" ? "admin.html" : "mahasiswa.html";
+  location.href = { admin: "admin.html", asdos: "asdos.html" }[p.role] || "mahasiswa.html";
 }
 
 document.getElementById("login").addEventListener("submit", async (e) => {
