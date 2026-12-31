@@ -115,7 +115,7 @@ button.lebar{width:100%}
 .kmk-tabel .k-asdos{width:14%}
 .kmk-tabel .k-nama_mk{width:30%;min-width:180px}
 .kmk-tabel .k-isi{width:18%}
-.kmk-tabel :is(.k-tahun,.k-jml,td.mk:nth-child(2)){white-space:normal}
+.kmk-tabel :is(.k-tahun,.k-jml,td.mk:nth-child(2),td.mk:nth-child(6)){white-space:normal}
 .kmk-tabel .k-jml{text-align:right}
 .kmk-tabel th{vertical-align:bottom}
 /* Mulai layar laptop 13 inci teks boleh turun baris supaya semua kolom muat; di bawah itu tabel digeser. */
