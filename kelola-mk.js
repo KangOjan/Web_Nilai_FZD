@@ -164,6 +164,7 @@ function infoJenis() {
     : !kat ? "Pilih komponen untuk melihat total bobot jenisnya."
     : `Total bobot jenis di ${kat.nama}: ${persen(t)} dari 100%`;
   isiBar($("jenis-bar"), t);
+  renderJenis(aktif, kat);
 }
 $("jenis-komp").addEventListener("change", infoJenis);
 
@@ -355,7 +356,7 @@ $("jenis-form").addEventListener("submit", async (e) => {
     const d = await sb.from("asesmen").delete().in("id", bawaan.map((a) => a.id));
     if (d.error) return info("Gagal", d.error.message);
   }
-  const urutan = kat.urutan * 100 + jenisDari(kat.id).length + 1;
+  const urutan = Math.max(kat.urutan * 100, ...jenisDari(kat.id).map((a) => a.urutan)) + 1;
   const r = await sb.from("asesmen").insert(katSemua.map((k) => ({ kelas_id: k.kelas_id, kategori_id: k.id, nama, bobot_jenis: pct,
     bobot: Math.round(Number(kat.bobot) * pct) / 100, urutan })));
   if (r.error) {
@@ -366,6 +367,70 @@ $("jenis-form").addEventListener("submit", async (e) => {
   f.nama.value = ""; f.bobot.value = ""; f.nama.focus();
   await muatMK(); segarkanKelolaSemua();
 });
+
+// Daftar jenis di MK yang sedang diubah: komponen yang dipilih saja, atau semuanya bila belum memilih.
+function renderJenis(mk, kat) {
+  const list = (kat ? [kat] : mk ? komponenDari(mk.id) : []).flatMap((k) => jenisDari(k.id).map((a) => [k, a]));
+  $("jenis-daftar").replaceChildren(...(list.length ? [
+    el("thead", {}, el("tr", {}, el("th", {}, "Jenis"), el("th", {}, "Komponen"), el("th", { class: "num" }, "Bobot Jenis"), el("th", {}, "Aksi"))),
+    el("tbody", {}, list.map(([k, a]) => el("tr", {},
+      el("td", {}, a.nama), el("td", {}, k.nama), el("td", { class: "num" }, a.bobot_jenis != null ? persen(a.bobot_jenis) : "–"),
+      el("td", {},
+        el("button", { type: "button", "aria-label": `Ubah jenis ${a.nama}`, onclick: () => ubahJenis(mk, k, a) }, "Ubah"),
+        el("button", { type: "button", class: "danger", "aria-label": `Hapus jenis ${a.nama}`, onclick: () => hapusJenis(mk, k, a) }, "Hapus")))))] : []));
+}
+
+// id jenis ini di tiap kelas yang mengambil MK-nya.
+function idJenis(mk, kat, a) {
+  const katIds = diSemuaKelas(mk, kat).map((k) => k.id);
+  return MK.asesmen.filter((x) => katIds.includes(x.kategori_id) && x.nama === a.nama).map((x) => x.id);
+}
+
+function ubahJenis(mk, kat, a) {
+  if (komponenBeda(mk)) return;
+  const nama = el("input", { id: "ubah-jenis-nama", value: a.nama });
+  const bobot = el("input", { id: "ubah-jenis-bobot", type: "number", min: "0.01", max: "100", step: "0.01", required: true, value: a.bobot_jenis != null ? Number(a.bobot_jenis) : null });
+  popupForm(`Ubah Jenis Komponen ${kat.nama}`, "Ubah", [
+    el("label", { for: "ubah-jenis-nama" }, "Nama Jenis"), nama,
+    el("label", { for: "ubah-jenis-bobot" }, `Bobot (persen dari ${kat.nama})`), el("div", { class: "satuan" }, bobot, el("span", {}, "%")),
+  ], async (tutup) => {
+    const namaBaru = nama.value.trim(), pct = Number(bobot.value);
+    if (!namaBaru) return info("Isian belum lengkap", "Isi Nama Jenis dulu.");
+    if (!(pct > 0 && pct <= 100)) return info("Bobot tidak sesuai", "Bobot jenis harus lebih dari 0 dan paling besar 100%.");
+    const sisa = 100 - totalJenis(kat.id) + Number(a.bobot_jenis ?? 0);
+    if (pct > sisa + 0.05) return info("Bobot kelebihan", `Bobot jenis ini paling besar ${persen(sisa)}, karena sisanya sudah dipakai jenis lain di ${kat.nama}.`);
+    if (MK.asesmen.some((x) => x.kelas_id === mk.id && x.id !== a.id && x.nama === namaBaru)) return info("Nama sudah dipakai", `Nama "${namaBaru}" sudah dipakai di MK ini.`);
+    const { error } = await sb.from("asesmen").update({ nama: namaBaru, bobot_jenis: pct, bobot: Math.round(Number(kat.bobot) * pct) / 100 }).in("id", idJenis(mk, kat, a));
+    if (error) return info("Gagal mengubah", error.message);
+    tutup();
+    await muatMK(); segarkanKelolaSemua();
+    const t = totalJenis(kat.id);
+    info("Berhasil", `Jenis ${namaBaru} diperbarui. Nilai mahasiswa tetap, nilai akhirnya dihitung ulang.` + (hampir(t, 100) ? "" : `\n\nTotal bobot jenis di ${kat.nama} sekarang ${persen(t)}, belum 100%.`));
+  });
+}
+
+async function hapusJenis(mk, kat, a) {
+  if (komponenBeda(mk)) return;
+  const ids = idJenis(mk, kat, a), terakhir = jenisDari(kat.id).length === 1;
+  const { count, error: galat } = await sb.from("nilai").select("asesmen_id", { count: "exact", head: true }).in("asesmen_id", ids).not("skor", "is", null);
+  if (galat) return info("Gagal memeriksa nilai", "Jenis belum dihapus. Coba lagi.");
+  const ya = await popup("Hapus jenis ini?", `Jenis ${a.nama} di komponen ${kat.nama} akan dihapus`
+    + (mk.ids.length > 1 ? ` dari semua kelas: ${mk.semua.map((x) => x.nama_kelas || "tanpa nama").join(", ")}` : "") + "."
+    + (terakhir ? `\nIni jenis terakhir, jadi ${kat.nama} kembali dinilai langsung tanpa jenis.` : "")
+    + (count ? `\n\n${count} nilai mahasiswa di jenis ini ikut hilang dan tidak bisa dikembalikan.` : "\n\nBelum ada nilai mahasiswa di jenis ini."),
+    [{ label: "Tidak", nilai: false }, { label: "Ya, hapus", nilai: true, kelas: "bahaya" }]);
+  if (!ya) return;
+  // Jenis terakhir diubah jadi asesmen bawaan lalu nilainya dikosongkan, supaya komponen tidak pernah tanpa asesmen.
+  let { error } = terakhir
+    ? await sb.from("asesmen").update({ nama: kat.nama, bobot: kat.bobot, bobot_jenis: null, urutan: kat.urutan * 100 }).in("id", ids)
+    : await sb.from("asesmen").delete().in("id", ids);
+  if (error) return info("Gagal menghapus", error.code === "23505" ? `Nama "${kat.nama}" dipakai jenis di komponen lain. Ubah dulu nama jenis itu.` : error.message);
+  if (terakhir) ({ error } = await sb.from("nilai").delete().in("asesmen_id", ids));
+  await muatMK(); segarkanKelolaSemua();
+  if (error) return info("Nilai belum terhapus", `Jenis ${a.nama} sudah dihapus, tetapi nilainya masih tercatat sebagai nilai ${kat.nama}: ${error.message}`);
+  const t = totalJenis(kat.id);
+  info("Berhasil", `Jenis ${a.nama} dihapus.` + (terakhir || hampir(t, 100) ? "" : ` Total bobot jenis di ${kat.nama} sekarang ${persen(t)}, belum 100%.`));
+}
 
 $("jenis-selesai").addEventListener("click", () => {
   if (!MK.aktif || !MK.kompSelesai) return info("Belum bisa", "Tekan Selesai di Komponen Penilaian dulu.");
