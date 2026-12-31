@@ -90,11 +90,11 @@ button.lebar{width:100%}
 .kemajuan{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .kemajuan-teks{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;font-variant-numeric:tabular-nums}
 .kemajuan-teks button{padding:4px 12px;font-size:14px}
-#komp-daftar{margin-top:12px}
-#komp-daftar td:first-child{white-space:normal}
-#komp-daftar :is(th,td):last-child{width:1%;padding-left:20px}
-#komp-daftar button{padding:4px 12px;font-size:14px}
-#komp-daftar button+button{margin-left:8px}
+.daftar-aksi{margin-top:12px}
+.daftar-aksi td:not(:last-child,.num){white-space:normal}
+.daftar-aksi :is(th,td):last-child{width:1%;padding-left:20px}
+.daftar-aksi button{padding:4px 12px;font-size:14px}
+.daftar-aksi button+button{margin-left:8px}
 .bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
 .bar>div{height:100%;width:100%;transform:scaleX(0);background:var(--sky);transition:transform .2s;transform-origin:left}
 .bar>div.pas{background:var(--ok)}
