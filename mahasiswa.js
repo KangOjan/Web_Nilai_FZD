@@ -10,7 +10,7 @@ const sv = (tag, attrs = {}, ...kids) => {
   return e;
 };
 const bulat = (n) => Math.round(n * 100) / 100;
-const namaKelas = (k) => `${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " · " + k.semester : ""}`;
+const namaKelas = (k) => `${judulMK(k, M.kelas)}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " · " + k.semester : ""}`;
 
 const M = { me: null, kelas: [], rentang: [], komp: [], adaRata: true };
 

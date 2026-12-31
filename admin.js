@@ -31,7 +31,7 @@ document.querySelectorAll(".tabs button").forEach((b) =>
 );
 
 // ---------- kelas ----------
-const namaKelas = (k) => `${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " (" + k.semester + ")" : ""}`;
+const namaKelas = (k) => `${judulMK(k, S.kelasList)}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " (" + k.semester + ")" : ""}`;
 async function muatKelas(pilih) {
   S.kelasList = cek(await sb.from("kelas").select("*").order("semester", { ascending: false }).order("nama_mk").order("nama_kelas"));
   const sel = $("pilih-kelas");
@@ -259,6 +259,27 @@ $("file-excel").addEventListener("change", async (e) => {
 $("sheet").addEventListener("change", bacaSheet);
 
 // Cari baris header yang berisi "NIM" dan "Nama", lalu ambil baris di bawahnya. null = kolomnya tidak ada.
+// Beda huruf besar atau spasi dianggap sama; nama kosong tidak mengubah apa pun.
+const namaSama = (a, b) => !a || !b || a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
+const ringkas = (list) => list.slice(0, 5).map((x) => "• " + x).join("\n") + (list.length > 5 ? `\n• dan ${list.length - 5} lainnya` : "");
+
+// Satu NIM = satu mahasiswa. false = jangan simpan: NIM-nya dobel di file, atau sudah milik nama lain dan admin batal.
+async function nimBolehDisimpan(data) {
+  if (data.bentrok?.length) {
+    document.querySelectorAll('input[type="file"]').forEach((i) => (i.value = "")); // supaya file bernama sama bisa dipilih lagi
+    await popup("NIM dobel di file", `NIM ini dipakai lebih dari satu nama. Betulkan dulu di Excel, lalu pilih filenya lagi.\n\n${ringkas(data.bentrok)}`);
+    return false;
+  }
+  const beda = [];
+  for (let i = 0; i < data.length; i += 200) {
+    const potong = Object.fromEntries(data.slice(i, i + 200).map((m) => [m.nim, m.nama]));
+    cek(await sb.from("profiles").select("nim,nama").in("nim", Object.keys(potong)))
+      .forEach((m) => { if (!namaSama(m.nama, potong[m.nim])) beda.push(`${m.nim}: ${m.nama} menjadi ${potong[m.nim]}`); });
+  }
+  return !beda.length || !!(await popup("NIM sudah dipakai nama lain", `Kalau dilanjutkan, nama mahasiswa ini diganti. Pilih Batal kalau NIM-nya yang salah.\n\n${ringkas(beda)}`,
+    [{ label: "Batal", nilai: false }, { label: "Ganti namanya", nilai: true, kelas: "bahaya" }]));
+}
+
 function mahasiswaDariSheet(sheet) {
   const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, raw: true });
   let h = -1, cNim = -1, cNama = -1;
@@ -268,11 +289,14 @@ function mahasiswaDariSheet(sheet) {
     if (a >= 0 && b >= 0) { h = i; cNim = a; cNama = b; }
   }
   if (h < 0) return null;
-  const lihat = new Set(), hasil = [];
+  const lihat = new Map(), hasil = [];
+  hasil.bentrok = []; // NIM yang di file ini dipakai dua nama berbeda
   for (const r of rows.slice(h + 1)) {
     const nim = String(r[cNim] ?? "").replace(/\.0+$/, "").replace(/\D/g, "");
     const nama = String(r[cNama] ?? "").trim();
-    if (nim.length >= 6 && !lihat.has(nim)) { lihat.add(nim); hasil.push({ nim, nama }); }
+    if (nim.length < 6) continue;
+    if (!lihat.has(nim)) { lihat.set(nim, nama); hasil.push({ nim, nama }); }
+    else if (!namaSama(lihat.get(nim), nama)) hasil.bentrok.push(`${nim}: ${lihat.get(nim)} dan ${nama}`);
   }
   return hasil;
 }
@@ -289,6 +313,7 @@ function bacaSheet() {
 
 $("impor").addEventListener("click", async () => {
   if (!S.kelasId) return toast("Pilih kelas dulu.", true);
+  if (!(await nimBolehDisimpan(S.impor))) return;
   const btn = $("impor"); btn.disabled = true;
   try {
     for (let i = 0; i < S.impor.length; i += 25) {
@@ -305,6 +330,7 @@ $("form-manual").addEventListener("submit", async (e) => {
   if (!S.kelasId) return toast("Pilih kelas dulu.", true);
   const nim = e.target.nim.value.replace(/\D/g, ""), nama = e.target.nama.value.trim();
   if (nim.length < 6) return toast("NIM tidak valid.", true);
+  if (!(await nimBolehDisimpan([{ nim, nama }]))) return;
   const btn = e.submitter; btn.disabled = true;
   try {
     cek(await sb.rpc("admin_impor_peserta", { p_kelas: S.kelasId, p_rows: [{ nim, nama }] }));

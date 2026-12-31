@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const N = { kelasList: [], kelas: null, asesmen: [], peserta: [], nilai: {} }; // nilai["asesmenId|mhsId"] = skor
 const kunci = (a, m) => `${a}|${m}`;
-const namaKelas = (k) => `${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " (" + k.semester + ")" : ""}`;
+const namaKelas = (k) => `${judulMK(k, N.kelasList)}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.semester ? " (" + k.semester + ")" : ""}`;
 
 // ---------- menu samping ----------
 const tombolMenu = document.querySelectorAll("#menu-asdos [data-halaman]");
@@ -105,7 +105,7 @@ async function bukaNilai(m, btn) {
   const p = await wajibLogin("asdos");
   $("nama-asdos").textContent = p.kode_asdos;
   render();
-  N.kelasList = cek(await sb.from("kelas").select("id,nama_mk,nama_kelas,semester").order("semester", { ascending: false }).order("nama_mk").order("nama_kelas"));
+  N.kelasList = cek(await sb.from("kelas").select("id,kode_mk,nama_mk,nama_kelas,semester").order("semester", { ascending: false }).order("nama_mk").order("nama_kelas"));
   $("pilih-kelas").replaceChildren(
     el("option", { value: "" }, N.kelasList.length ? "--- Pilih Kelas ---" : "Belum ada kelas yang ditugaskan"),
     ...N.kelasList.map((k) => el("option", { value: k.id }, namaKelas(k))));

@@ -184,6 +184,7 @@ $("mhs-impor").addEventListener("submit", async (e) => {
   if (!data.length) return popup("Belum ada data", "Pilih file Excel yang punya kolom NIM dan Nama dulu.");
   if (!kelas.value) return popup("Pilih kelas dulu", "Pilih kelas tujuan di kotak \"Pilih Kelas\".");
   const id = kelas.value, label = kelas.selectedOptions[0].textContent;
+  if (!(await nimBolehDisimpan(data))) return;
   let masuk = 0, galat = null;
   btn.disabled = true;
   for (let i = 0; i < data.length && !galat; i += 25) {

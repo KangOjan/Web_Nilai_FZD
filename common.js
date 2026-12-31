@@ -32,6 +32,9 @@ function fmt(n) {
   return Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 });
 }
 
+// Nama MK boleh sama; kodenya ikut ditulis hanya bila di daftar ada MK lain bernama sama di semester itu.
+const judulMK = (k, daftar) => daftar.some((x) => x.nama_mk === k.nama_mk && x.semester === k.semester && x.kode_mk !== k.kode_mk) ? `${k.nama_mk} (${k.kode_mk || "tanpa kode"})` : k.nama_mk;
+
 // Tanggal WIB berbentuk YYYY-MM-DD, sama dengan isi input type="date", jadi bisa dibandingkan langsung.
 const tanggalWIB = (waktu) => new Date(waktu).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 

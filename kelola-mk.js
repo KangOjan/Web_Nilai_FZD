@@ -12,6 +12,13 @@ const pecahSemester = (s = "") => { const m = s.match(/^(\S+)\s+(Gasal|Genap)$/i
 const persen = (n) => fmt(n) + "%";
 const hampir = (a, b) => Math.abs(a - b) < 0.05; // toleransi pembulatan, mis. 16.67 + 50 + 33.3
 const info = (judul, pesan) => popup(judul, pesan);
+const samaTeks = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+// Aturan lama database (nama MK harus beda) masih terpasang selama kode-mk-unik.sql belum dijalankan.
+const pesanGalatMK = (error, dobel) => /kelas_nama_mk_nama_kelas_semester_key/.test(error.message)
+  ? "Database masih memakai aturan lama yang melarang nama MK sama. Jalankan isi kode-mk-unik.sql sekali di Supabase → SQL Editor, lalu coba lagi."
+  : error.code === "23505" ? dobel : error.message;
+// Nama jenis harus beda di satu MK. Asesmen bawaan komponennya sendiri tidak dihitung, karena digantikan oleh jenisnya.
+const jenisDipakai = (mk, kat, nama, id) => MK.asesmen.find((x) => x.kelas_id === mk.id && x.id !== id && x.id !== bawaanDari(kat.id)?.id && samaTeks(x.nama, nama));
 
 const saringMK = saringTanggal("mk", () => renderMK());
 
@@ -217,12 +224,17 @@ $("mk-form").addEventListener("submit", async (e) => {
   if (kosong.length) return info("Isian belum lengkap", "Isi dulu: " + kosong.join(", ") + ".");
   if (!/^\d{4}\/\d{4}$/.test(f.tahun.value.trim())) return info("Tahun Ajaran tidak sesuai", "Tulis Tahun Ajaran seperti ini: 2026/2027.");
   const data = { kode_mk: f.kode_mk.value.trim(), nama_mk: f.nama_mk.value.trim(), semester: `${f.tahun.value.trim()} ${f.periode.value}` };
-  const sudahAda = `Mata kuliah "${data.nama_mk}" untuk ${data.semester} sudah ada.`;
-  if (MK.list.some((k) => k.id !== MK.aktif && k.nama_mk.toLowerCase() === data.nama_mk.toLowerCase() && k.semester === data.semester)) return info("Gagal menyimpan", sudahAda);
+  const aktif = MK.list.find((k) => k.id === MK.aktif), kodeSama = MK.list.filter((k) => k !== aktif && samaTeks(k.kode_mk, data.kode_mk));
+  const sudahAda = `Kode MK ${data.kode_mk} sudah dipakai di ${data.semester}. Setiap MK harus punya kode sendiri.`;
+  const bentrok = kodeSama.find((k) => k.semester === data.semester);
+  if (bentrok) return info("Kode MK sudah dipakai", `Kode ${data.kode_mk} sudah dipakai ${bentrok.nama_mk} di ${data.semester}. Setiap MK harus punya kode sendiri.\n\nKalau maksudnya menambah kelas untuk MK itu, pakai Plotting MK - Kelas.`);
+  // MK yang sama boleh dibuka lagi di semester lain. Memperbaiki namanya saja tidak dihalangi.
+  const lain = !samaTeks(aktif?.kode_mk, data.kode_mk) && kodeSama.find((k) => !samaTeks(k.nama_mk, data.nama_mk));
+  if (lain) return info("Kode MK sudah dipakai", `Kode ${data.kode_mk} sudah dipakai ${lain.nama_mk} di ${lain.semester}. Kalau ini MK yang sama, tulis namanya sama persis. Kalau beda, pakai kode lain.`);
   const res = MK.aktif
-    ? await sb.from("kelas").update(data).in("id", MK.list.find((k) => k.id === MK.aktif).ids)
+    ? await sb.from("kelas").update(data).in("id", aktif.ids)
     : await sb.from("kelas").insert({ ...data, nama_kelas: "" }).select().single();
-  if (res.error) return info("Gagal menyimpan", res.error.code === "23505" ? sudahAda : res.error.message);
+  if (res.error) return info("Gagal menyimpan", pesanGalatMK(res.error, sudahAda));
   const baru = !MK.aktif;
   if (baru) MK.aktif = res.data.id;
   await muatMK(); segarkanKelolaSemua();
@@ -347,6 +359,7 @@ $("jenis-form").addEventListener("submit", async (e) => {
   // komponen yang tadinya tanpa jenis: hapus asesmen bawaannya dulu
   const mk = MK.list.find((k) => k.id === MK.aktif);
   if (komponenBeda(mk)) return;
+  if (jenisDipakai(mk, kat, nama)) return info("Nama sudah dipakai", `Nama "${nama}" sudah dipakai di MK ini. Pakai nama lain, mis. "${nama} 1".`);
   const katSemua = diSemuaKelas(mk, kat);
   const bawaan = katSemua.map((k) => bawaanDari(k.id)).filter(Boolean);
   if (bawaan.length) {
@@ -399,7 +412,7 @@ function ubahJenis(mk, kat, a) {
     if (!(pct > 0 && pct <= 100)) return info("Bobot tidak sesuai", "Bobot jenis harus lebih dari 0 dan paling besar 100%.");
     const sisa = 100 - totalJenis(kat.id) + Number(a.bobot_jenis ?? 0);
     if (pct > sisa + 0.05) return info("Bobot kelebihan", `Bobot jenis ini paling besar ${persen(sisa)}, karena sisanya sudah dipakai jenis lain di ${kat.nama}.`);
-    if (MK.asesmen.some((x) => x.kelas_id === mk.id && x.id !== a.id && x.nama === namaBaru)) return info("Nama sudah dipakai", `Nama "${namaBaru}" sudah dipakai di MK ini.`);
+    if (jenisDipakai(mk, kat, namaBaru, a.id)) return info("Nama sudah dipakai", `Nama "${namaBaru}" sudah dipakai di MK ini.`);
     const { error } = await sb.from("asesmen").update({ nama: namaBaru, bobot_jenis: pct, bobot: Math.round(Number(kat.bobot) * pct) / 100 }).in("id", idJenis(mk, kat, a));
     if (error) return info("Gagal mengubah", error.message);
     tutup();
@@ -481,7 +494,7 @@ $("plot-form").addEventListener("submit", async (e) => {
   btn.disabled = true;
   try {
     const { error } = await tambahKelas(k, nama);
-    if (error) return info("Gagal menambah", error.code === "23505" ? `Kelas ${nama} sudah mengambil ${k.nama_mk}.` : error.message);
+    if (error) return info("Gagal menambah", pesanGalatMK(error, `Kelas ${nama} sudah mengambil ${k.nama_mk}.`));
     f.kelas.value = "";
     await muatMK(); segarkanKelolaSemua();
     info("Berhasil", `Kelas ${nama} ditambahkan ke ${k.nama_mk}. Kelas ini sekarang bisa dipilih di Kelola Mahasiswa dan Kelola AsDos.`);
