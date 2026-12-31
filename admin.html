@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261231c">
+<link rel="stylesheet" href="style.css?v=20261231d">
 </head>
 <body>
 <div class="layout">
@@ -29,7 +29,7 @@
 
 <div id="Halaman_Kelola_Mata_Kuliah" class="halaman hidden">
   <div class="judul-hal">
-    <div><h2>Kelola Mata Kuliah</h2><p class="muted">Buat mata kuliah, atur komponen penilaiannya, lalu tambahkan kelas yang mengambilnya.</p></div>
+    <div><h2>Kelola Mata Kuliah</h2><p class="muted">Buat mata kuliah, lalu atur komponen penilaian dan jenisnya. Kelasnya bisa ditambahkan kapan saja.</p></div>
     <div class="kmk-pilih">
       <select id="mk-pilih" aria-label="Pilih Mata Kuliah"></select>
       <button id="mk-ubah">Ubah</button>
@@ -97,23 +97,20 @@
         </div>
       </fieldset>
     </form>
-
-    <!-- 4 -->
-    <form id="plot-form" class="seksi" autocomplete="off">
-      <div class="seksi-kiri">
-        <div class="kmk-kepala"><span class="langkah">4</span><h3>Plotting MK - Kelas</h3></div>
-        <p class="muted kecil">Kelas yang mengambil mata kuliah ini. Satu MK boleh punya beberapa kelas.</p>
-      </div>
-      <fieldset class="seksi-kanan">
-        <div class="grid-isian g-plot">
-          <div><label for="plot-mk">Mata Kuliah</label><select name="mk" id="plot-mk"></select></div>
-          <div><label for="plot-kelas">Kelas</label><input name="kelas" id="plot-kelas" placeholder="mis. SE-01"></div>
-          <div><label>&nbsp;</label><button class="primary lebar">Tambah</button></div>
-        </div>
-        <p id="plot-info" class="muted kecil" role="status"></p>
-      </fieldset>
-    </form>
   </div>
+
+  <!-- Proses terpisah dari langkah 1-3: kelas bisa ditambahkan kapan saja. -->
+  <form id="plot-form" autocomplete="off">
+    <fieldset class="card">
+      <legend>Plotting MK - Kelas</legend>
+      <div class="grid-isian g-plot">
+        <div><label for="plot-mk">Mata Kuliah</label><select name="mk" id="plot-mk"></select></div>
+        <div><label for="plot-kelas">Kelas</label><input name="kelas" id="plot-kelas" placeholder="mis. SE-01"></div>
+        <div><label>&nbsp;</label><button class="primary lebar">Tambah</button></div>
+      </div>
+      <p id="plot-info" class="muted kecil" role="status"></p>
+    </fieldset>
+  </form>
 
   <div class="card panel">
     <div class="panel-kepala"><h3>Daftar Mata Kuliah (<span id="mk-jml">0</span>)</h3><span class="muted kecil">Klik judul kolom untuk mengurutkan</span></div>
@@ -130,7 +127,7 @@
 
 <div id="Halaman_Kelola_AsDos" class="halaman hidden">
   <div class="judul-hal">
-    <div><h2>Kelola AsDos</h2><p class="muted">Tugaskan asisten dosen ke mata kuliah. Asdos hanya bisa mengakses MK yang ditugaskan.</p></div>
+    <div><h2>Kelola AsDos</h2><p class="muted">Tugaskan asisten dosen ke kelas sebuah mata kuliah. Asdos hanya bisa mengakses kelas yang ditugaskan.</p></div>
   </div>
 
   <form id="ad-form" autocomplete="off">
@@ -296,11 +293,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261231c"></script>
-<script src="common.js?v=20261231c"></script>
-<script src="admin.js?v=20261231c"></script>
-<script src="kelola-asdos.js?v=20261231c"></script>
-<script src="kelola-mk.js?v=20261231c"></script>
-<script src="kelola-mahasiswa.js?v=20261231c"></script>
+<script src="config.js?v=20261231d"></script>
+<script src="common.js?v=20261231d"></script>
+<script src="admin.js?v=20261231d"></script>
+<script src="kelola-asdos.js?v=20261231d"></script>
+<script src="kelola-mk.js?v=20261231d"></script>
+<script src="kelola-mahasiswa.js?v=20261231d"></script>
 </body>
 </html>

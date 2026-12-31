@@ -73,7 +73,8 @@ const komponenDari = (kelasId) => MK.kategori.filter((k) => k.kelas_id === kelas
 const totalKomponen = (kelasId) => komponenDari(kelasId).reduce((s, k) => s + Number(k.bobot), 0);
 const totalJenis = (katId) => jenisDari(katId).reduce((s, a) => s + Number(a.bobot_jenis ?? 0), 0);
 
-const asdosDari = (k) => [...new Set(MK.asdos.filter((a) => k.ids.includes(a.kelas_id)).map((a) => a.nama))];
+// Asdos dipasang per kelas; nama kelasnya ikut ditulis bila MK punya lebih dari satu kelas.
+const asdosDari = (k) => k.semua.flatMap((x) => MK.asdos.filter((a) => a.kelas_id === x.id).map((a) => a.nama + (k.semua.length > 1 ? ` (${x.nama_kelas || "tanpa kelas"})` : "")));
 const jmlDari = (k, jml = MK.jml) => k.ids.reduce((s, id) => s + (jml[id] || 0), 0);
 const kelasDari = (k) => k.semua.filter((x) => x.nama_kelas).map((x) => `${x.nama_kelas} (${MK.jml[x.id] || 0} mahasiswa)`);
 
@@ -297,7 +298,7 @@ $("jenis-selesai").addEventListener("click", () => {
   const salah = komponenDari(MK.aktif).filter((k) => jenisDari(k.id).length && !hampir(totalJenis(k.id), 100))
     .map((k) => `• ${k.nama}: ${persen(totalJenis(k.id))}`);
   if (salah.length) return info("Bobot jenis belum pas", "Jumlah bobot jenis tiap komponen harus 100%:\n" + salah.join("\n"));
-  info("Selesai", "Semua komponen dan jenisnya sudah pas. Sekarang tambahkan kelasnya di Plotting MK - Kelas.");
+  info("Selesai", "Semua komponen dan jenisnya sudah pas. Mata kuliah ini selesai. Kelasnya bisa ditambahkan kapan saja di Plotting MK - Kelas.");
 });
 
 // ---------- plotting MK - kelas ----------
