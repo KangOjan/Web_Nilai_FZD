@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261231e">
+<link rel="stylesheet" href="style.css?v=20261231f">
 </head>
 <body>
 <div class="layout">
@@ -193,7 +193,11 @@
       <div><label for="mhs-sampai">Sampai tanggal</label><input id="mhs-sampai" type="date"></div>
       <button type="button" id="mhs-hari-ini">Hari ini</button>
       <button type="button" id="mhs-semua">Semua tanggal</button>
+      <div class="g-cari"><label for="mhs-cari">Cari NIM atau nama</label><input id="mhs-cari" type="search" autocomplete="off"></div>
     </div>
+    <div class="g-pilih"><span id="mhs-pilih-info" class="muted" role="status"></span>
+      <button type="button" id="mhs-batal-pilih">Batal pilih</button>
+      <button type="button" class="danger" id="mhs-hapus-pilih">Hapus yang dipilih</button></div>
     <div class="scroll"><table id="mhs-tabel"></table></div>
   </fieldset>
 </div>
@@ -294,11 +298,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261231e"></script>
-<script src="common.js?v=20261231e"></script>
-<script src="admin.js?v=20261231e"></script>
-<script src="kelola-asdos.js?v=20261231e"></script>
-<script src="kelola-mk.js?v=20261231e"></script>
-<script src="kelola-mahasiswa.js?v=20261231e"></script>
+<script src="config.js?v=20261231f"></script>
+<script src="common.js?v=20261231f"></script>
+<script src="admin.js?v=20261231f"></script>
+<script src="kelola-asdos.js?v=20261231f"></script>
+<script src="kelola-mk.js?v=20261231f"></script>
+<script src="kelola-mahasiswa.js?v=20261231f"></script>
 </body>
 </html>
