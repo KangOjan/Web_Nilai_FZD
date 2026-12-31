@@ -70,6 +70,8 @@ const bawaanDari = (katId) => {
   return MK.asesmen.find((a) => a.kategori_id === katId && a.bobot_jenis == null && a.nama === kat?.nama);
 };
 const komponenDari = (kelasId) => MK.kategori.filter((k) => k.kelas_id === kelasId);
+// Komponen ini di tiap kelas yang mengambil MK-nya.
+const diSemuaKelas = (mk, kat) => MK.kategori.filter((k) => mk.ids.includes(k.kelas_id) && k.nama === kat.nama);
 const totalKomponen = (kelasId) => komponenDari(kelasId).reduce((s, k) => s + Number(k.bobot), 0);
 const totalJenis = (katId) => jenisDari(katId).reduce((s, a) => s + Number(a.bobot_jenis ?? 0), 0);
 
@@ -108,6 +110,7 @@ function renderMK() {
   const tk = aktif ? totalKomponen(aktif.id) : 0;
   $("komp-info").textContent = !aktif ? "Simpan Data Mata Kuliah dulu." : `Total bobot komponen: ${persen(tk)} dari 100%`;
   isiBar($("komp-bar"), tk);
+  renderKomponen(aktif);
   const js = $("jenis-komp"), jsLama = js.value;
   js.replaceChildren(el("option", { value: "" }, "Pilih komponen"),
     ...(aktif ? komponenDari(aktif.id) : []).map((k) =>
@@ -235,7 +238,7 @@ $("komp-form").addEventListener("submit", async (e) => {
   if (!(bobot > 0 && bobot <= 100)) return info("Bobot tidak sesuai", "Bobot komponen harus lebih dari 0 dan paling besar 100%.");
   const mk = MK.list.find((k) => k.id === MK.aktif);
   if (komponenBeda(mk)) return;
-  const urutan = komponenDari(MK.aktif).length;
+  const urutan = Math.max(-1, ...komponenDari(MK.aktif).map((k) => k.urutan)) + 1;
   const r = await sb.from("kategori").insert(mk.ids.map((kelas_id) => ({ kelas_id, nama, bobot, urutan }))).select();
   if (r.error) return info("Gagal menambah", r.error.code === "23505" ? `Komponen "${nama}" sudah ada di MK ini.` : r.error.message);
   const r2 = await sb.from("asesmen").insert(r.data.map((k) => ({ kelas_id: k.kelas_id, kategori_id: k.id, nama, bobot, urutan: urutan * 100 })));
@@ -255,6 +258,77 @@ $("komp-selesai").addEventListener("click", () => {
   info("Komponen selesai", "Bobot komponen sudah 100%. Sekarang bisa isi Jenis Komponen (kalau perlu).");
 });
 
+// Daftar komponen MK yang sedang diubah, dengan tombol Ubah dan Hapus.
+function renderKomponen(mk) {
+  const list = mk ? komponenDari(mk.id) : [];
+  $("komp-daftar").replaceChildren(...(list.length ? [
+    el("thead", {}, el("tr", {}, el("th", {}, "Komponen"), el("th", { class: "num" }, "Bobot"), el("th", {}, "Aksi"))),
+    el("tbody", {}, list.map((kat) => el("tr", {},
+      el("td", {}, kat.nama, jenisDari(kat.id).length ? el("div", { class: "muted kecil" }, "Jenis: " + jenisDari(kat.id).map((a) => a.nama).join(", ")) : null),
+      el("td", { class: "num" }, persen(kat.bobot)),
+      el("td", {},
+        el("button", { type: "button", "aria-label": `Ubah komponen ${kat.nama}`, onclick: () => ubahKomponen(mk, kat) }, "Ubah"),
+        el("button", { type: "button", class: "danger", "aria-label": `Hapus komponen ${kat.nama}`, onclick: () => hapusKomponen(mk, kat) }, "Hapus")))))] : []));
+}
+
+async function segarkanKomponen() {
+  await muatMK();
+  MK.kompSelesai = !!MK.aktif && hampir(totalKomponen(MK.aktif), 100);
+  renderMK(); segarkanKelolaSemua();
+}
+
+function ubahKomponen(mk, kat) {
+  if (komponenBeda(mk)) return;
+  const nama = el("input", { id: "ubah-komp-nama", value: kat.nama });
+  const bobot = el("input", { id: "ubah-komp-bobot", type: "number", min: "0.01", max: "100", step: "0.01", required: true, value: Number(kat.bobot) });
+  popupForm("Ubah Komponen Penilaian", "Ubah", [
+    el("label", { for: "ubah-komp-nama" }, "Nama Komponen"), nama,
+    el("label", { for: "ubah-komp-bobot" }, "Bobot"), el("div", { class: "satuan" }, bobot, el("span", {}, "%")),
+  ], async (tutup) => {
+    const baru = { nama: nama.value.trim(), bobot: Number(bobot.value) };
+    if (!baru.nama) return info("Isian belum lengkap", "Isi Nama Komponen dulu.");
+    if (!(baru.bobot > 0 && baru.bobot <= 100)) return info("Bobot tidak sesuai", "Bobot komponen harus lebih dari 0 dan paling besar 100%.");
+    const bawaan = bawaanDari(kat.id);
+    if (komponenDari(mk.id).some((k) => k.id !== kat.id && k.nama === baru.nama)
+      || (bawaan && MK.asesmen.some((a) => a.kelas_id === mk.id && a.id !== bawaan.id && a.nama === baru.nama))) return info("Nama sudah dipakai", `Nama "${baru.nama}" sudah dipakai di MK ini.`);
+    const katIds = diSemuaKelas(mk, kat).map((k) => k.id);
+    // Asesmen bawaan ikut nama komponennya; bobot jenis dihitung ulang dari persennya. bobot null = ikut bobot komponen.
+    const isi = MK.asesmen.filter((a) => katIds.includes(a.kategori_id)).map((a) => {
+      const ikut = a.bobot_jenis == null && a.nama === kat.nama;
+      return { ...a, nama: ikut ? baru.nama : a.nama,
+        bobot: ikut ? baru.bobot : a.bobot == null ? null : Math.round(a.bobot_jenis != null ? baru.bobot * a.bobot_jenis : a.bobot * baru.bobot / kat.bobot * 100) / 100 };
+    });
+    const r = await sb.from("kategori").update(baru).in("id", katIds);
+    if (r.error) return info("Gagal mengubah", r.error.message);
+    const r2 = isi.length ? await sb.from("asesmen").upsert(isi) : {};
+    if (r2.error) {
+      await sb.from("kategori").update({ nama: kat.nama, bobot: kat.bobot }).in("id", katIds);
+      return info("Gagal mengubah", r2.error.message);
+    }
+    tutup();
+    await segarkanKomponen();
+    const t = totalKomponen(mk.id);
+    info("Berhasil", `Komponen ${baru.nama} diperbarui. Nilai mahasiswa tetap, nilai akhirnya dihitung ulang.` + (hampir(t, 100) ? "" : `\n\nTotal bobot sekarang ${persen(t)}, belum 100%.`));
+  });
+}
+
+async function hapusKomponen(mk, kat) {
+  if (komponenBeda(mk)) return;
+  const katIds = diSemuaKelas(mk, kat).map((k) => k.id), jenis = jenisDari(kat.id);
+  const { count, error: galat } = await sb.from("nilai").select("asesmen_id,asesmen!inner(kategori_id)", { count: "exact", head: true }).in("asesmen.kategori_id", katIds).not("skor", "is", null);
+  if (galat) return info("Gagal memeriksa nilai", "Komponen belum dihapus. Coba lagi.");
+  const ya = await popup("Hapus komponen ini?", `Komponen ${kat.nama} (${persen(kat.bobot)}) akan dihapus`
+    + (mk.ids.length > 1 ? ` dari semua kelas: ${mk.semua.map((x) => x.nama_kelas || "tanpa nama").join(", ")}` : "") + "."
+    + (jenis.length ? `\nJenisnya ikut terhapus: ${jenis.map((a) => a.nama).join(", ")}.` : "")
+    + (count ? `\n\n${count} nilai mahasiswa di komponen ini ikut hilang dan tidak bisa dikembalikan.` : "\n\nBelum ada nilai mahasiswa di komponen ini."),
+    [{ label: "Tidak", nilai: false }, { label: "Ya, hapus", nilai: true, kelas: "bahaya" }]);
+  if (!ya) return;
+  const { error } = await sb.from("kategori").delete().in("id", katIds);
+  if (error) return info("Gagal menghapus", error.message);
+  await segarkanKomponen();
+  info("Berhasil", `Komponen ${kat.nama} dihapus. Total bobot sekarang ${persen(totalKomponen(mk.id))}.`);
+}
+
 // ---------- jenis komponen ----------
 $("jenis-form").noValidate = true;
 $("jenis-form").addEventListener("submit", async (e) => {
@@ -272,7 +346,7 @@ $("jenis-form").addEventListener("submit", async (e) => {
   // komponen yang tadinya tanpa jenis: hapus asesmen bawaannya dulu
   const mk = MK.list.find((k) => k.id === MK.aktif);
   if (komponenBeda(mk)) return;
-  const katSemua = MK.kategori.filter((k) => mk.ids.includes(k.kelas_id) && k.nama === kat.nama); // komponen ini di tiap kelas
+  const katSemua = diSemuaKelas(mk, kat);
   const bawaan = katSemua.map((k) => bawaanDari(k.id)).filter(Boolean);
   if (bawaan.length) {
     const { count } = await sb.from("nilai").select("asesmen_id", { count: "exact", head: true }).in("asesmen_id", bawaan.map((a) => a.id)).not("skor", "is", null);
