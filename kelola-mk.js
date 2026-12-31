@@ -136,7 +136,7 @@ function renderMK() {
     const n = baris.length;
     return el("tbody", { class: k.id === MK.aktif ? "aktif" : "" }, baris.map(([kat, rs, a], i) => el("tr", {},
       i === 0 ? [el("td", { rowspan: n, class: "mk tebal" }, k.kode_mk), el("td", { rowspan: n, class: "mk tebal" }, k.nama_mk,
-                   kelasDari(k).length ? kelasDari(k).map((t) => el("div", { class: "muted kecil" }, t)) : el("div", { class: "muted kecil" }, "Belum ada kelas")),
+                   kelasDari(k).length ? k.semua.filter((x) => x.nama_kelas).map((x) => el("div", { class: "muted kecil" }, `${x.nama_kelas} (${MK.jml[x.id] || 0})`)) : el("div", { class: "muted kecil" }, "Belum ada kelas")),
                  el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "tahun")), el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "periode")),
                  el("td", { rowspan: n, class: "mk num" }, nilaiKol(k, "jml")),
                  el("td", { rowspan: n, class: "mk" }, asdosDari(k).length ? asdosDari(k).map((a) => el("div", {}, a)) : el("span", { class: "muted" }, "–"))] : [],
