@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Nilai</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20261231a">
+<link rel="stylesheet" href="style.css?v=20261231b">
 </head>
 <body>
 <div class="layout">
@@ -49,6 +49,7 @@
         <div class="grid-isian g-mk">
           <div><label>Kode MK</label><input name="kode_mk" required placeholder="mis. CDK2AAB4"></div>
           <div><label>Nama MK</label><input name="nama_mk" required placeholder="mis. Struktur Data"></div>
+          <div><label>Kelas</label><input name="nama_kelas" required placeholder="mis. SE-01"></div>
           <div><label>Tahun Ajaran</label><input name="tahun" required placeholder="2026/2027" pattern="\d{4}/\d{4}" title="Format: 2026/2027"></div>
           <div><label>Semester</label><select name="periode" required><option value="">Gasal/Genap</option><option>Gasal</option><option>Genap</option></select></div>
         </div>
@@ -280,11 +281,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=20261231a"></script>
-<script src="common.js?v=20261231a"></script>
-<script src="admin.js?v=20261231a"></script>
-<script src="kelola-asdos.js?v=20261231a"></script>
-<script src="kelola-mk.js?v=20261231a"></script>
-<script src="kelola-mahasiswa.js?v=20261231a"></script>
+<script src="config.js?v=20261231b"></script>
+<script src="common.js?v=20261231b"></script>
+<script src="admin.js?v=20261231b"></script>
+<script src="kelola-asdos.js?v=20261231b"></script>
+<script src="kelola-mk.js?v=20261231b"></script>
+<script src="kelola-mahasiswa.js?v=20261231b"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 // supaya tetap bisa diisi nilai di Kelola Semua.
 const MK = { list: [], kategori: [], asesmen: [], jml: {}, asdos: [], aktif: null, kompSelesai: false, urut: { kol: "kode_mk", naik: true }, perluSQL: false };
 const SQL_JENIS = "alter table public.asesmen add column if not exists bobot_jenis numeric(6,2) check (bobot_jenis is null or (bobot_jenis > 0 and bobot_jenis <= 100));";
-const nm = (k) => `${k.nama_mk}${k.kode_mk ? " (" + k.kode_mk + ")" : ""}${k.semester ? " – " + k.semester : ""}`;
+const nm = (k) => `${k.nama_mk}${k.nama_kelas ? " – " + k.nama_kelas : ""}${k.kode_mk ? " (" + k.kode_mk + ")" : ""}${k.semester ? " – " + k.semester : ""}`;
 const pecahSemester = (s = "") => { const m = s.match(/^(\S+)\s+(Gasal|Genap)$/i); return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1).toLowerCase()] : [s, ""]; };
 const persen = (n) => fmt(n) + "%";
 const hampir = (a, b) => Math.abs(a - b) < 0.05; // toleransi pembulatan, mis. 16.67 + 50 + 33.3
@@ -95,7 +95,7 @@ function renderMK() {
     if (!baris.length) baris.push([null, 1, null]);
     const n = baris.length;
     return el("tbody", { class: k.id === MK.aktif ? "aktif" : "" }, baris.map(([kat, rs, a], i) => el("tr", {},
-      i === 0 ? [el("td", { rowspan: n, class: "mk tebal" }, k.kode_mk), el("td", { rowspan: n, class: "mk tebal" }, k.nama_mk),
+      i === 0 ? [el("td", { rowspan: n, class: "mk tebal" }, k.kode_mk), el("td", { rowspan: n, class: "mk tebal" }, k.nama_mk, el("div", { class: "muted kecil" }, k.nama_kelas || "Kelas belum diisi")),
                  el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "tahun")), el("td", { rowspan: n, class: "mk" }, nilaiKol(k, "periode")),
                  el("td", { rowspan: n, class: "mk num" }, nilaiKol(k, "jml")),
                  el("td", { rowspan: n, class: "mk" }, asdosDari(k.id).length ? asdosDari(k.id).map((a) => el("div", {}, a)) : el("span", { class: "muted" }, "–"))] : [],
@@ -155,7 +155,7 @@ $("mk-hapus").addEventListener("click", async () => {
 $("mk-ubah").addEventListener("click", () => {
   const k = mkTerpilih(); if (!k) return;
   const f = $("mk-form"), [tahun, periode] = pecahSemester(k.semester);
-  f.kode_mk.value = k.kode_mk || ""; f.nama_mk.value = k.nama_mk; f.tahun.value = tahun; f.periode.value = periode;
+  f.kode_mk.value = k.kode_mk || ""; f.nama_mk.value = k.nama_mk; f.nama_kelas.value = k.nama_kelas; f.tahun.value = tahun; f.periode.value = periode;
   MK.aktif = k.id; MK.kompSelesai = komponenDari(k.id).length > 0 && hampir(totalKomponen(k.id), 100);
   renderMK(); f.kode_mk.focus();
 });
@@ -167,16 +167,16 @@ $("mk-form").noValidate = true;
 $("mk-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, kosong = [];
-  [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["tahun", "Tahun Ajaran"], ["periode", "Semester (Gasal/Genap)"]]
+  [["kode_mk", "Kode MK"], ["nama_mk", "Nama MK"], ["nama_kelas", "Kelas"], ["tahun", "Tahun Ajaran"], ["periode", "Semester (Gasal/Genap)"]]
     .forEach(([n, l]) => { if (!f[n].value.trim()) kosong.push(l); });
   if (kosong.length) return info("Isian belum lengkap", "Isi dulu: " + kosong.join(", ") + ".");
   if (!/^\d{4}\/\d{4}$/.test(f.tahun.value.trim())) return info("Tahun Ajaran tidak sesuai", "Tulis Tahun Ajaran seperti ini: 2026/2027.");
-  const data = { kode_mk: f.kode_mk.value.trim(), nama_mk: f.nama_mk.value.trim(), semester: `${f.tahun.value.trim()} ${f.periode.value}` };
+  const data = { kode_mk: f.kode_mk.value.trim(), nama_mk: f.nama_mk.value.trim(), nama_kelas: f.nama_kelas.value.trim(), semester: `${f.tahun.value.trim()} ${f.periode.value}` };
   const res = MK.aktif
     ? await sb.from("kelas").update(data).eq("id", MK.aktif).select().single()
-    : await sb.from("kelas").insert({ ...data, nama_kelas: "" }).select().single();
+    : await sb.from("kelas").insert(data).select().single();
   if (res.error) return info("Gagal menyimpan", res.error.code === "23505"
-    ? `Mata kuliah "${data.nama_mk}" untuk ${data.semester} sudah ada.` : res.error.message);
+    ? `Mata kuliah "${data.nama_mk}" kelas ${data.nama_kelas} untuk ${data.semester} sudah ada.` : res.error.message);
   const baru = !MK.aktif;
   MK.aktif = res.data.id;
   await muatMK(); segarkanKelolaSemua();
