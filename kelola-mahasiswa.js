@@ -1,5 +1,5 @@
-// Halaman Kelola Mahasiswa: impor dari Excel, tambah satu mahasiswa, ubah, hapus, reset password.
-const MHS = { list: [], kelas: [], buku: null, impor: [] };
+// Halaman Kelola Mahasiswa: impor dari Excel, tambah satu mahasiswa, ubah, hapus (satu atau beberapa), reset password.
+const MHS = { list: [], kelas: [], buku: null, impor: [], pilih: new Set() }; // pilih = id yang diceklis
 
 // Hanya MK yang sudah punya kelas; `ikut` = kelas yang sedang diikuti, tetap tampil walau belum bernama.
 const opsiKelas = (ikut = []) => MHS.kelas.filter((k) => k.nama_kelas || ikut.includes(k.id)).map((k) => el("option", { value: k.id }, namaKelas(k)));
@@ -14,6 +14,7 @@ async function muatMhs() {
     if (baris.length < 1000) break;
   }
   MHS.list = list; MHS.kelas = kelas;
+  MHS.pilih = new Set(list.map((m) => m.id).filter((id) => MHS.pilih.has(id)));
   for (const id of ["mhs-kelas", "mhs-kelas-satu"]) {
     const sel = $(id), lama = sel.value;
     sel.replaceChildren(el("option", { value: "" }, opsiKelas().length ? "--- Pilih Kelas ---" : "Belum ada kelas"),
@@ -39,19 +40,56 @@ function gagalMhs(judul, error, berkas = "kelola-mahasiswa.sql") {
 // ---------- tabel ----------
 const saringMhs = saringTanggal("mhs", () => renderMhs());
 
+// Pencarian mencakup semua tanggal; rentang semula dikembalikan saat kotak cari dikosongkan.
+let tanggalSemula = null;
+$("mhs-cari").addEventListener("input", (e) => {
+  const dari = $("mhs-dari"), sampai = $("mhs-sampai");
+  if (e.target.value.trim()) {
+    if (!tanggalSemula) { tanggalSemula = [dari.value, sampai.value]; dari.value = sampai.value = ""; }
+  } else if (tanggalSemula) {
+    if (!dari.value && !sampai.value) [dari.value, sampai.value] = tanggalSemula;
+    tanggalSemula = null;
+  }
+  renderMhs();
+});
+
+function tampilMhs() {
+  const kata = $("mhs-cari").value.toLowerCase().split(/\s+/).filter(Boolean);
+  return MHS.list.filter((m) => saringMhs.cocok(m.created_at) && kata.every((k) => `${m.nim} ${m.nama}`.toLowerCase().includes(k)));
+}
+
+// Ceklis tetap tersimpan walau barisnya tersembunyi oleh pencarian; jumlah yang tersembunyi disebutkan.
+function renderPilih() {
+  const tampil = tampilMhs(), n = MHS.pilih.size, terlihat = tampil.filter((m) => MHS.pilih.has(m.id)).length;
+  const semua = $("mhs-pilih-semua");
+  semua.checked = terlihat > 0 && terlihat === tampil.length;
+  semua.indeterminate = terlihat > 0 && terlihat < tampil.length;
+  semua.disabled = !tampil.length;
+  $("mhs-pilih-info").textContent = n ? `${n} mahasiswa dipilih` + (n > terlihat ? ` (${n - terlihat} tidak tampil di tabel)` : "") : "Ceklis mahasiswa untuk menghapus beberapa sekaligus.";
+  $("mhs-batal-pilih").classList.toggle("hidden", !n);
+  $("mhs-hapus-pilih").classList.toggle("hidden", !n);
+}
+$("mhs-batal-pilih").addEventListener("click", () => { MHS.pilih.clear(); renderMhs(); });
+
 function renderMhs() {
-  const list = MHS.list.filter((m) => saringMhs.cocok(m.created_at));
-  const kosong = MHS.list.length ? saringMhs.pesanKosong("mahasiswa") : "Belum ada mahasiswa.";
+  const list = tampilMhs();
+  const kosong = !MHS.list.length ? "Belum ada mahasiswa." : $("mhs-cari").value.trim() ? "Tidak ada mahasiswa yang cocok dengan pencarian ini." : saringMhs.pesanKosong("mahasiswa");
+  const ceklis = (label, attrs) => el("label", {}, el("input", { type: "checkbox", "aria-label": label, ...attrs }));
+  const pilih = (m, ya) => MHS.pilih[ya ? "add" : "delete"](m.id);
   $("mhs-jml").textContent = list.length;
   $("mhs-tabel").replaceChildren(
-    el("thead", {}, el("tr", {}, el("th", {}, "NIM"), el("th", {}, "Nama"), el("th", {}, "Aksi"))),
+    el("thead", {}, el("tr", {},
+      el("th", { class: "k-cek" }, ceklis("Pilih semua yang tampil", { id: "mhs-pilih-semua", onchange: (e) => { list.forEach((m) => pilih(m, e.target.checked)); renderMhs(); $("mhs-pilih-semua").focus(); } })),
+      el("th", {}, "NIM"), el("th", {}, "Nama"), el("th", {}, "Aksi"))),
     el("tbody", {}, list.length ? list.map((m) => el("tr", {},
+      el("td", { class: "k-cek" }, ceklis(`Pilih ${m.nama}`, { checked: MHS.pilih.has(m.id), onchange: (e) => { pilih(m, e.target.checked); renderPilih(); } })),
       el("td", {}, m.nim), el("td", {}, m.nama),
       el("td", {},
         el("button", { "aria-label": `Ubah ${m.nama}`, onclick: () => ubahMhs(m) }, "Ubah"),
         el("button", { class: "danger", "aria-label": `Hapus ${m.nama}`, onclick: () => hapusMhs(m) }, "Hapus"),
         el("button", { "aria-label": `Reset password ${m.nama}`, onclick: () => resetMhs(m) }, "Reset Password"))))
-      : el("tr", {}, el("td", { colspan: 3, class: "muted" }, kosong))));
+      : el("tr", {}, el("td", { colspan: 4, class: "muted" }, kosong))));
+  renderPilih();
 }
 
 // ---------- pop-up ubah ----------
@@ -130,6 +168,27 @@ async function hapusMhs(m) {
   popup("Berhasil", `${m.nama} berhasil dihapus.`);
 }
 
+$("mhs-hapus-pilih").addEventListener("click", async (e) => {
+  const btn = e.target, pilih = MHS.list.filter((m) => MHS.pilih.has(m.id));
+  if (!pilih.length) return;
+  const ya = await popup(`Hapus ${pilih.length} mahasiswa?`,
+    `Akun login, keikutsertaan di semua kelas, dan semua nilai mereka ikut hilang dan tidak bisa dikembalikan.\n\n${pilih.map((m) => `• ${m.nama} (${m.nim})`).join("\n")}`,
+    [{ label: "Tidak", nilai: false }, { label: `Ya, hapus ${pilih.length}`, nilai: true, kelas: "bahaya" }]);
+  if (!ya) return;
+  let hapus = 0, galat = null;
+  btn.disabled = true;
+  for (const m of pilih) {
+    btn.textContent = `Menghapus ${hapus + 1}/${pilih.length}…`;
+    ({ error: galat } = await sb.rpc("admin_hapus_mahasiswa", { p_mahasiswa: m.id }));
+    if (galat) break;
+    hapus++;
+  }
+  btn.textContent = "Hapus yang dipilih"; btn.disabled = false;
+  await segarkanMhs();
+  if (galat) return hapus ? popup("Penghapusan berhenti", `${hapus} dari ${pilih.length} mahasiswa sudah dihapus. Penyebab: ${galat.message}\nSisanya masih diceklis, tekan "Hapus yang dipilih" untuk melanjutkan.`) : gagalMhs("Gagal menghapus", galat);
+  popup("Berhasil", `${hapus} mahasiswa berhasil dihapus.`);
+});
+
 const resetMhs = (m) => popupResetPassword(m.nama, m.nim, async (password) => {
   const { error } = await sb.rpc("admin_atur_password_mahasiswa", { p_mahasiswa: m.id, p_password: password });
   if (error) { gagalMhs("Gagal mereset", error, "reset-password-mahasiswa.sql"); return false; }
@@ -142,7 +201,7 @@ $("mhs-tambah").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, data = periksaMhs(f.nim.value, f.nama.value); if (!data) return;
   const ada = MHS.list.find((m) => m.nim === data.nim);
-  if (ada) return popup("NIM sudah terdaftar", `NIM ${data.nim} sudah dipakai ${ada.nama}. Untuk mengubah datanya, tekan "Semua tanggal" di Data Mahasiswa, lalu tombol Ubah.`);
+  if (ada) return popup("NIM sudah terdaftar", `NIM ${data.nim} sudah dipakai ${ada.nama}. Untuk mengubah datanya, cari NIM-nya di Data Mahasiswa, lalu tekan Ubah.`);
   if (!f.kelas.value) return popup("Pilih kelas dulu", opsiKelas().length
     ? "Pilih kelas untuk mahasiswa ini di kotak \"Pilih Kelas\"." : "Belum ada kelas. Tambahkan dulu di Kelola Mata Kuliah, bagian Plotting MK - Kelas.");
   const label = f.kelas.selectedOptions[0].textContent;

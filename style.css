@@ -133,7 +133,7 @@ button.lebar{width:100%}
 .modal-latar{position:fixed;inset:0;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .modal h3{margin:0 0 8px;font-size:17px}
-.modal p{margin:0 0 16px;white-space:pre-line}
+.modal p{margin:0 0 16px;white-space:pre-line;max-height:60vh;overflow-y:auto}
 form.modal .tombol{margin-top:20px}
 .modal .tombol{display:flex;gap:8px;justify-content:flex-end}
 button.bahaya{background:var(--err);color:#fff;border-color:var(--err)}
@@ -213,6 +213,11 @@ fieldset.card>legend{padding:0 6px;font-weight:600;font-size:14px}
 .panel .g-saring{margin:0;padding:12px 20px 16px}
 .g-saring label{margin-top:0}
 .g-saring input{width:180px;height:41px}
+.g-saring .g-cari{flex:1 1 220px;max-width:360px}.g-cari input{width:100%}
+.g-pilih{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+#mhs-tabel .k-cek{width:1%;padding:0}
+.k-cek label{display:block;margin:0;padding:10px 14px;cursor:pointer}
+.k-cek input{display:block;width:18px;height:18px;padding:0;accent-color:var(--acc);cursor:pointer}
 #mhs-tabel th:last-child,#mhs-tabel td:last-child{width:1%}
 #mhs-tabel td:last-child button+button{margin-left:8px}
 #mhs-tabel td:first-child{font-variant-numeric:tabular-nums;width:220px}
