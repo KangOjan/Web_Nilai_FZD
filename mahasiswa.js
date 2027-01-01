@@ -1,5 +1,6 @@
 // Halaman mahasiswa: pilih MK, grafik nilai vs rata-rata kelas, proporsi nilai akhir, simulasi.
 // Komponen Penilaian = kategori; Jenis Komponen = asesmen (bobot = sumbangan ke nilai akhir).
+// Bobot jenis hanya dipakai menghitung, angkanya sengaja tidak ditampilkan ke mahasiswa.
 // Semua tampilan di sini level jenis; komponen tanpa jenis tampil dengan asesmen bawaannya yang bernama sama.
 const $ = (id) => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
@@ -83,7 +84,7 @@ function isiRingkas() {
   const box = $("kotak-nilai");
   if (!M.jenis.length) { box.replaceChildren(el("p", { class: "muted" }, "Dosen belum mengatur komponen penilaian untuk MK ini.")); }
   else box.replaceChildren(...M.jenis.map((c) => el("div", { class: "kotak" },
-    el("span", { class: "kotak-label", title: `Bobot ${fmt(c.bobot)}% dari nilai akhir` }, c.nama, el("small", {}, ` ${fmt(c.bobot)}%`)),
+    el("span", { class: "kotak-label" }, c.nama),
     el("output", { class: c.skor == null ? "belum" : "" }, c.skor == null ? "–" : fmt(bulat(c.skor))))));
   const akhir = bulat(nilaiAkhir(M.jenis.map((c) => [c.skor, c.bobot])));
   $("akhir").textContent = M.jenis.some((c) => c.skor != null) ? fmt(akhir) : "–";
@@ -94,7 +95,7 @@ function isiRingkas() {
 function isiSimulasi() {
   $("sim").disabled = !M.jenis.length;
   $("sim-isian").replaceChildren(...M.jenis.map((c, i) => el("label", { class: "kotak" },
-    el("span", { class: "kotak-label" }, c.nama, el("small", {}, ` ${fmt(c.bobot)}%`)),
+    el("span", { class: "kotak-label" }, c.nama),
     el("input", { type: "number", min: 0, max: 100, step: "any", inputmode: "decimal", "data-i": i,
       value: c.skor == null ? null : bulat(c.skor), placeholder: "–", oninput: hitungSimulasi }))));
   hitungSimulasi();
@@ -190,10 +191,8 @@ function gambarPie() {
     const grup = sv("g", { class: "juring" },
       dapat > 0 ? sv("path", { d: juring(a, a + dapat), style: `fill:${c.warna}` }) : null,
       lebar - dapat > 1e-6 ? sv("path", { d: juring(a + dapat, a + lebar), class: "sisa" }) : null);
-    const kontribusi = (c.skor ?? 0) * c.bobot / 100;
     pasangTip(grup, () => [el("b", {}, c.nama),
-      el("div", {}, `Didapat ${fmt(bulat(kontribusi))} dari ${fmt(c.bobot)} poin`),
-      el("div", { class: "muted" }, c.skor == null ? "Belum ada nilai" : `Nilai ${fmt(bulat(c.skor))} × bobot ${fmt(c.bobot)}%`)]);
+      el("div", {}, c.skor == null ? "Belum ada nilai" : `Nilai ${fmt(bulat(c.skor))}`)]);
     g.append(grup);
     if (M.jenis.length > 1) { const [x, y] = titik(a); batas.append(sv("line", { x1: C, y1: C, x2: x, y2: y })); }
     a += lebar;
@@ -202,7 +201,6 @@ function gambarPie() {
   box.replaceChildren(g);
   const akhir = nilaiAkhir(M.jenis.map((c) => [c.skor, c.bobot]));
   leg.replaceChildren(
-    ...M.jenis.map((c) => el("span", {}, el("i", { style: `background:${c.warna}` }), c.nama,
-      el("b", {}, `${fmt(bulat((c.skor ?? 0) * c.bobot / 100))} / ${fmt(c.bobot)}`))),
+    ...M.jenis.map((c) => el("span", {}, el("i", { style: `background:${c.warna}` }), c.nama)),
     el("span", {}, el("i", { class: "abu" }), "Belum diperoleh", el("b", {}, `${fmt(bulat(total - akhir))}`)));
 }
