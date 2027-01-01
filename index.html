@@ -4,12 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nilai Mahasiswa</title>
 <!-- Naikkan ?v= di semua .html setiap kali css/js berubah, supaya browser tidak memakai file lama. -->
-<link rel="stylesheet" href="style.css?v=20270101b">
+<link rel="stylesheet" href="style.css?v=20270101c">
 </head>
 <body>
 <main class="center">
   <div class="card" id="form-login">
     <h2>Masuk</h2>
+    <p id="pesan-habis" class="hidden" role="status">Kamu keluar otomatis karena tidak ada aktivitas selama 10 menit. Silakan masuk lagi.</p>
     <form id="login">
       <label for="u">NIM (mahasiswa), Kode Asdos, atau email (admin)</label>
       <input id="u" autocomplete="username" required>
@@ -32,9 +33,11 @@
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20270101b"></script>
-<script src="common.js?v=20270101b"></script>
+<script src="config.js?v=20270101c"></script>
+<script src="common.js?v=20270101c"></script>
 <script>
+if (location.search === "?habis") document.getElementById("pesan-habis").classList.remove("hidden");
+
 async function lanjut() {
   const p = await profilSaya();
   if (!p) return;
@@ -55,6 +58,7 @@ document.getElementById("login").addEventListener("submit", async (e) => {
   });
   btn.disabled = false;
   if (error) return toast("Username atau password salah.", true);
+  catatAktif();
   lanjut();
 });
 

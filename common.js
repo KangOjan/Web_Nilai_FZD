@@ -1,6 +1,42 @@
 // Fungsi bersama untuk semua halaman.
 const CFG = window.NILAI_CONFIG;
-const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+
+// ---------- keluar otomatis bila 10 menit tanpa aktivitas ----------
+// Waktu aktivitas disimpan di localStorage supaya semua tab berbagi, dan tetap dihitung saat tab ditutup atau laptop tidur.
+const BATAS_DIAM = 10 * 60 * 1000;
+const KUNCI_SESI = `sb-${new URL(CFG.SUPABASE_URL).hostname.split(".")[0]}-auth-token`; // sama dengan bawaan Supabase
+const KUNCI_AKTIF = "aktifTerakhir";
+let sedangKeluar = false;
+
+// Sesi dihapus langsung di browser ini saja: tetap jalan tanpa internet, dan perangkat lain tidak ikut keluar.
+function keluarOtomatis() {
+  sedangKeluar = true;
+  localStorage.removeItem(KUNCI_SESI);
+  location.replace("index.html?habis");
+}
+function periksaDiam() {
+  if (!sedangKeluar && localStorage.getItem(KUNCI_SESI) && Date.now() - Number(localStorage.getItem(KUNCI_AKTIF)) >= BATAS_DIAM) keluarOtomatis();
+}
+const catatAktif = () => localStorage.setItem(KUNCI_AKTIF, Date.now());
+
+periksaDiam(); // sebelum createClient, supaya sesi lama tidak sempat diperpanjang
+let catatanAkhir = 0;
+for (const jenis of ["pointerdown", "pointermove", "keydown", "wheel", "touchmove"]) {
+  window.addEventListener(jenis, () => {
+    if (Date.now() - catatanAkhir < 1000) return;
+    periksaDiam(); // dulu, supaya gerakan pertama setelah laptop bangun tidak memperpanjang sesi yang sudah habis
+    if (sedangKeluar) return;
+    catatanAkhir = Date.now();
+    catatAktif();
+  }, { capture: true, passive: true });
+}
+setInterval(periksaDiam, 5000);
+// Tab lain sudah keluar: tab ini ikut keluar.
+window.addEventListener("storage", (e) => { if (e.key === KUNCI_SESI && !e.newValue && !sedangKeluar) { sedangKeluar = true; location.replace("index.html"); } });
+// Peringatan "perubahan belum disimpan" tidak boleh menahan keluar otomatis.
+window.addEventListener("beforeunload", (e) => { if (sedangKeluar) e.stopImmediatePropagation(); });
+
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { storageKey: KUNCI_SESI } });
 
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
@@ -61,6 +97,7 @@ function loginKeEmail(u) {
 }
 
 async function profilSaya() {
+  if (sedangKeluar) return new Promise(() => {}); // halaman sedang berpindah ke login
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return null;
   const { data } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
